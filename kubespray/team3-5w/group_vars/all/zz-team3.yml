@@ -1,0 +1,10 @@
+---
+# 외부 로드밸런서: lb VM(HAProxy)
+# 8대와 lb의 /etc/hosts에 "192.168.0.232 api.team3"가 있어야 합니다(Kubespray가 넣지 않음)
+apiserver_loadbalancer_domain_name: "api.team3"
+loadbalancer_apiserver:
+  address: "192.168.0.232"
+  port: 6443
+loadbalancer_apiserver_localhost: false
+# Prometheus에서 etcd 상태 수집(준영 요청)
+etcd_metrics_port: 2381
