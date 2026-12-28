@@ -1,0 +1,257 @@
+# 12/8 nginx API gateway 실습을 쿠버네티스로 옮긴 것
+#   nginx -> api1, api2, api3 (Flask)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-conf
+  namespace: app
+data:
+  nginx.conf: |
+    events {
+        worker_connections  1024;
+    }
+
+    http {
+        upstream apis {
+            server api1:5001;
+            server api2:5002;
+            server api3:5003;
+        }
+
+        server {
+            listen 80;
+
+            location / {
+                proxy_pass http://apis;
+            }
+            # 추가: /chain은 항상 api1부터 시작
+            location /chain {
+                proxy_pass http://api1:5001;
+            }
+        }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api1
+  namespace: app
+spec:
+  selector:
+    app: api1
+  ports:
+  - port: 5001
+    targetPort: 5001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api2
+  namespace: app
+spec:
+  selector:
+    app: api2
+  ports:
+  - port: 5002
+    targetPort: 5002
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api3
+  namespace: app
+spec:
+  selector:
+    app: api3
+  ports:
+  - port: 5003
+    targetPort: 5003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api1
+  namespace: app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api1
+  template:
+    metadata:
+      labels:
+        app: api1
+    spec:
+      containers:
+      - name: api1
+        image: jyk021005/api1:1.0
+        ports:
+        - containerPort: 5001
+        env:                       # 트레이스를 Tempo로 보내는 설정
+        - name: OTEL_SERVICE_NAME
+          value: api1
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://tempo.tracing:4318"
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_METRICS_EXPORTER
+          value: none
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_PYTHON_LOG_CORRELATION   # 로그에 trace_id 넣기
+          value: "true"
+        # 이 검사를 통과해야 READY가 1/1이 됨
+        readinessProbe:
+          tcpSocket:
+            port: 5001
+          periodSeconds: 5
+        # requests: 미리 확보할 양, limits: 넘으면 안 되는 양
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api2
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api2
+  template:
+    metadata:
+      labels:
+        app: api2
+    spec:
+      containers:
+      - name: api2
+        image: jyk021005/api2:1.0
+        ports:
+        - containerPort: 5002
+        env:                       # 트레이스를 Tempo로 보내는 설정
+        - name: OTEL_SERVICE_NAME
+          value: api2
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://tempo.tracing:4318"
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_METRICS_EXPORTER
+          value: none
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_PYTHON_LOG_CORRELATION   # 로그에 trace_id 넣기
+          value: "true"
+        readinessProbe:
+          tcpSocket:
+            port: 5002
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api3
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api3
+  template:
+    metadata:
+      labels:
+        app: api3
+    spec:
+      containers:
+      - name: api3
+        image: jyk021005/api3:1.0
+        ports:
+        - containerPort: 5003
+        env:                       # 트레이스를 Tempo로 보내는 설정
+        - name: OTEL_SERVICE_NAME
+          value: api3
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://tempo.tracing:4318"
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_METRICS_EXPORTER
+          value: none
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_PYTHON_LOG_CORRELATION   # 로그에 trace_id 넣기
+          value: "true"
+        readinessProbe:
+          tcpSocket:
+            port: 5003
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  namespace: app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.31.1-alpine
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          tcpSocket:
+            port: 80
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        # 아래 volumes를 컨테이너의 어느 폴더에 연결할지
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+      # 파드에 붙일 저장소와 설정 파일
+      volumes:
+      - name: conf
+        configMap:
+          name: nginx-conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+  namespace: app
+spec:
+  type: LoadBalancer               # MetalLB가 외부 IP 192.168.0.230을 부여
+  selector:
+    app: nginx
+  ports:
+  - port: 80
+    targetPort: 80
+    nodePort: 30080                # 노드 IP로도 접속할 수 있게 유지
