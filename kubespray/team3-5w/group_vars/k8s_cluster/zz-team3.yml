@@ -1,0 +1,20 @@
+---
+# 클러스터 이름
+cluster_name: cluster-team3.local
+# 설치 후 admin.conf 를 inventory/team3-5w/artifacts/ 에 저장
+kubeconfig_localhost: true
+kubectl_localhost: true
+# Observability 담당과 확인할 것
+metrics_server_enabled: true
+helm_enabled: true
+# MetalLB (L2). IP 1개: 192.168.0.230
+kube_proxy_strict_arp: true
+metallb_enabled: true
+metallb_config:
+  address_pools:
+    primary:
+      ip_range:
+        - 192.168.0.230/32
+      auto_assign: true
+  layer2:
+    - primary

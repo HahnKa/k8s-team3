@@ -1,2 +1,17 @@
 # k8s-team3
-쿠버네티스 3팀
+
+쿠버네티스 3팀 작업 기록입니다. control plane 3 + worker 5 + lb 1 (VM 9대), Kubespray v2.32.0.
+
+| 폴더 | 내용 | 담당 |
+|---|---|---|
+| [infra/](infra/team3-vm-setup.md) | IP 배치, VM 사양, 만드는 순서, 배포 명령 | 시영 |
+| [kubespray/](kubespray/) | 인벤토리, 설정 값, HAProxy 설정 | 예찬 |
+| [observability/](observability/) | values 파일, 설치 명령 | 준영 |
+| [docs/](docs/) | 설계도, 오류 해결 기록 | 함께 |
+
+## 올릴 때 지킬 것
+
+- 비밀번호, API 키, 토큰, SSH 개인 키, `admin.conf`는 올리지 않습니다.
+- 각자 자기 폴더에 작업 내용을 올립니다. GitHub 웹에서 **Add file → Upload files**로 올려도 됩니다.
+
+`docs/team3-architecture-draft.drawio`는 예전 초안이라 ops VM, worker IP, RAM 값이 지금과 다릅니다. 기준은 [infra 문서](infra/team3-vm-setup.md)입니다.
