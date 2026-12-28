@@ -14,6 +14,12 @@
 - 비밀번호, API 키, 토큰, SSH 개인 키, `admin.conf`는 올리지 않습니다.
 - 각자 자기 폴더에 작업 내용을 올립니다. GitHub 웹에서 **Add file → Upload files**로 올려도 됩니다.
 
+## 기록
+
+- [배포 순서 (리허설, 발표 당일)](kubespray/deploy-guide.md)
+- [작업 기록 12/28](docs/work-log-2026-12-28.md)
+- [오류 해결 기록](docs/troubleshooting.md)
+
 ## 설계도
 
 ![3팀 설계도](docs/team3-architecture-preview.png)

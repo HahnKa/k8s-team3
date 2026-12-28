@@ -18,3 +18,5 @@ metallb_config:
       auto_assign: true
   layer2:
     - primary
+# 노드 로컬 디스크 StorageClass(준영 요청, KAN-20)
+local_path_provisioner_enabled: true
