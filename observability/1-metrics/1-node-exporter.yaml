@@ -1,0 +1,45 @@
+# 노드마다 1개씩 떠서 CPU, 메모리, 디스크 값을 내보냄
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-exporter
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: node-exporter
+  template:
+    metadata:
+      labels:
+        app: node-exporter
+    spec:
+      hostNetwork: true            # 노드IP:9100으로 바로 수집
+      hostPID: true
+      tolerations:                 # 마스터는 taint가 있어서 이게 없으면 워커에만 뜸
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: node-exporter
+        image: prom/node-exporter:v1.13.1
+        args:
+        - "--path.rootfs=/host"
+        ports:
+        - containerPort: 9100
+        # requests: 미리 확보할 양, limits: 넘으면 안 되는 양
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        # 아래 volumes를 컨테이너의 어느 폴더에 연결할지
+        volumeMounts:
+        - name: root
+          mountPath: /host
+          readOnly: true
+      # 파드에 붙일 저장소와 설정 파일
+      volumes:
+      - name: root   # 컨테이너가 아니라 노드의 디스크를 보려고
+        hostPath:
+          path: /

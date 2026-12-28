@@ -1,0 +1,182 @@
+# 노드마다 1개씩 떠서 로그를 읽어 Loki로 보냄
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alloy
+  namespace: logging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: alloy
+rules:                             # 파드 이름과 라벨을 알아내기 위한 조회 권한
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: alloy
+# 위에서 만든 권한(ClusterRole)을
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: alloy
+# 이 계정(ServiceAccount)에 부여
+subjects:
+- kind: ServiceAccount
+  name: alloy
+  namespace: logging
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  namespace: logging
+data:
+  config.alloy: |
+    // 1. 이 노드에 있는 파드의 로그 파일을 찾음
+    discovery.kubernetes "pods" {
+      role = "pod"
+      selectors {
+        role  = "pod"
+        field = "spec.nodeName=" + sys.env("NODE_NAME")
+      }
+    }
+
+    // 찾은 파드의 정보를 라벨로 붙임 (Grafana에서 namespace, app 등으로 검색하려고)
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "app"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_node_name"]
+        target_label  = "node"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/*$1/*.log"
+      }
+    }
+
+    // 위에서 만든 경로(__path__)에 있는 로그 파일을 고름
+    local.file_match "pods" {
+      path_targets = discovery.relabel.pods.output
+    }
+
+    // 로그 파일을 읽어서 다음 단계로 넘김
+    loki.source.file "pods" {
+      targets    = local.file_match.pods.targets
+      forward_to = [loki.process.pods.receiver]
+    }
+
+    // containerd 로그 형식(CRI)을 풀어서 본문만 남김
+    loki.process "pods" {
+      stage.cri { }
+      forward_to = [loki.write.loki.receiver]
+    }
+
+    // 2. etcd는 파드가 아니라서 journald에서 읽음 (마스터에만 있음)
+    loki.source.journal "etcd" {
+      matches    = "_SYSTEMD_UNIT=etcd.service"
+      labels     = {app = "etcd", node = sys.env("NODE_NAME")}
+      forward_to = [loki.write.loki.receiver]
+    }
+
+    // 3. Loki로 보냄
+    loki.write "loki" {
+      endpoint {
+        url = "http://loki.logging:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy
+  namespace: logging
+spec:
+  selector:
+    matchLabels:
+      app: alloy
+  template:
+    metadata:
+      labels:
+        app: alloy
+    spec:
+      serviceAccountName: alloy
+      tolerations:                 # 마스터에도 떠야 etcd 로그를 읽음
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: alloy
+        image: grafana/alloy:v1.23.0
+        args:
+        - run
+        - /etc/alloy/config.alloy
+        - --storage.path=/tmp/alloy
+        - --disable-reporting
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        # requests: 미리 확보할 양, limits: 넘으면 안 되는 양
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 384Mi
+        # 아래 volumes를 컨테이너의 어느 폴더에 연결할지
+        volumeMounts:
+        - name: config
+          mountPath: /etc/alloy
+        - name: varlog
+          mountPath: /var/log
+          readOnly: true
+        - name: runlog
+          mountPath: /run/log
+          readOnly: true
+        # 이 파일이 없으면 오류 없이 etcd 로그만 빠짐
+        - name: machineid
+          mountPath: /etc/machine-id
+          readOnly: true
+      # 파드에 붙일 저장소와 설정 파일
+      volumes:
+      - name: config
+        configMap:
+          name: alloy-config
+      - name: varlog
+        hostPath:
+          path: /var/log
+      - name: runlog
+        hostPath:
+          path: /run/log
+      - name: machineid
+        hostPath:
+          path: /etc/machine-id
+          type: File

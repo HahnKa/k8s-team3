@@ -1,0 +1,134 @@
+# Prometheus 설정: 어디서 수집하고(prometheus.yml) 언제 경보를 내는지(alerts.yml)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    rule_files:
+    - /etc/prometheus/alerts.yml
+
+    scrape_configs:
+    # 1) etcd: 파드가 아니라 마스터 VM에서 실행되므로 IP를 직접 적음
+    - job_name: kube-etcd
+      static_configs:
+      - targets:
+        - "192.168.0.233:2381"
+        labels:
+          node: master1
+      - targets:
+        - "192.168.0.234:2381"
+        labels:
+          node: master2
+      - targets:
+        - "192.168.0.235:2381"
+        labels:
+          node: master3
+
+    # 2) lb: 쿠버네티스 밖에 있는 VM
+    - job_name: lb
+      static_configs:
+      - targets:
+        - "192.168.0.232:9100"
+        labels:
+          node: lb
+
+    # 3) 노드: 쿠버네티스에 노드 목록을 물어봐서 자동으로 찾음
+    - job_name: node-exporter
+      # 대상을 쿠버네티스에 물어봐서 찾음
+      kubernetes_sd_configs:
+      - role: node
+      relabel_configs:
+      # 포트를 kubelet(10250)에서 node-exporter(9100)로 바꿈
+      - source_labels:
+        - __address__
+        regex: "(.+):10250"
+        replacement: "$1:9100"
+        target_label: __address__
+      # 노드 이름을 node 라벨로 붙임
+      - source_labels:
+        - __meta_kubernetes_node_name
+        target_label: node
+
+    # 4) 쿠버네티스 오브젝트 상태
+    - job_name: kube-state-metrics
+      # kube-state-metrics가 붙인 라벨을 그대로 사용
+      honor_labels: true
+      static_configs:
+      - targets:
+        - "kube-state-metrics:8080"
+
+    # 5) API 서버: 마스터 3대를 자동으로 찾음
+    - job_name: apiserver
+      scheme: https
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      authorization:
+        credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+          - default
+      relabel_configs:
+      # 찾은 것 중 kubernetes 서비스(API 서버)만 남김
+      - source_labels:
+        - __meta_kubernetes_service_name
+        regex: kubernetes
+        action: keep
+      metric_relabel_configs:      # 살아 있는지만 보면 되므로 양이 많은 지표는 버림
+      - source_labels:
+        - __name__
+        regex: "apiserver_request_total|process_.+"
+        action: keep
+
+    # 6) 컨테이너별 CPU, 메모리, 네트워크 (kubelet 안의 cAdvisor)
+    - job_name: cadvisor
+      scheme: https
+      metrics_path: /metrics/cadvisor
+      tls_config:   # kubelet은 노드마다 자체 서명 인증서를 사용
+        insecure_skip_verify: true
+      authorization:
+        credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      kubernetes_sd_configs:
+      - role: node
+      relabel_configs:
+      # 노드 이름을 node 라벨로 붙임
+      - source_labels:
+        - __meta_kubernetes_node_name
+        target_label: node
+      metric_relabel_configs:      # 양이 많아서 대시보드에 쓰는 것만 남김
+      - source_labels:
+        - __name__
+        regex: "container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_network_(receive|transmit)_bytes_total"
+        action: keep
+
+  alerts.yml: |
+    groups:
+    - name: team3
+      rules:
+      - alert: 노드꺼짐
+        expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.node }} 노드가 Ready가 아닙니다"
+      - alert: etcd멤버감소
+        expr: (count(up{job="kube-etcd"} == 1) or vector(0)) < 3
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "응답하는 etcd 멤버가 {{ $value }}개입니다 (정상 3개)"
+      - alert: 디스크부족
+        expr: 100 * node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.node }} 디스크가 {{ $value | printf \"%.0f\" }}% 남았습니다"
