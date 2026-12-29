@@ -189,8 +189,12 @@ curl -s http://192.168.0.236:30005/plugins
 이 플러그인은 AI 키를 서버가 아니라 **브라우저에 저장**하고, 브라우저가 Anthropic으로 직접 요청을 보냅니다. 플러그인 README에 "Provider credentials ... are never declared as administrator-delivered settings"라고 적혀 있어 Secret으로 미리 넣을 수 없습니다. 그래서 접속하는 PC마다 한 번씩 넣어야 하고, 그 PC는 인터넷이 돼야 합니다.
 
 1. Headlamp에 로그인한다.
-2. 설정 → 플러그인 → AI Assistant 설정을 연다.
-3. 제공자 Anthropic, 모델은 Sonnet, API 키를 넣고 저장한다.
+2. 설정 → 플러그인 → ai-assistant를 연다.
+3. **Add Provider** → **Anthropic**을 고른다.
+4. 모델은 `claude-sonnet-4-6`, API 키(보안상 생략)를 넣고 저장한다.
+5. **Proactive Diagnosis**는 꺼 둔다. 켜 두면 경고 이벤트를 스스로 분석하면서 API를 계속 쓴다.
+
+모델을 `claude-sonnet-5-5`로 하면 400 오류가 났습니다. 플러그인이 보내는 thinking 끄기(`disabled`) 방식을 이 모델이 받지 않아서입니다. `claude-sonnet-4-6`으로 바꾸니 대화가 됐습니다(시영 PC 브라우저에서 확인).
 
 > 같은 PC의 같은 브라우저를 쓰는 사람은 저장된 키를 그대로 쓰게 됩니다. 공용 PC에서는 끝나고 키를 지웁니다. API 사용량만큼 돈이 듭니다.
 
