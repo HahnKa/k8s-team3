@@ -7,6 +7,7 @@
 - 테스트 앱이 외부 IP 192.168.0.230을 씁니다. 다른 LoadBalancer 서비스를 만들면 IP가 부족합니다.
 
 12/22 수업에서 `k8s-prometheus`를 설치한 방식과 같습니다. Helm은 쓰지 않습니다.
+Headlamp는 시영님의 [Helm 설치](../docs/headlamp-workbook.md)와 같은 구성을 YAML로 옮긴 것입니다. lb에 helm이 없어서입니다.
 폴더 번호가 설치 순서이고, 워크북의 장 순서로도 쓸 수 있습니다.
 
 | 폴더 | 네임스페이스 | 들어 있는 것 | 왜 필요한가 |
@@ -15,6 +16,7 @@
 | 2-logs | logging | Loki, Alloy | 왜 실패했는지 로그로 확인 |
 | 3-traces | tracing | Tempo | 요청이 어느 구간에서 느린지 확인 |
 | 4-app | app | nginx, api1, api2, api3 (12/8 nginx API gateway 실습) | 위 도구가 실제로 동작하는지 확인할 대상 |
+| 5-headlamp | headlamp | Headlamp (NodePort 30005) | 클러스터를 웹 화면으로 보고 관리 |
 
 📷 표시는 워크북에 캡처할 화면입니다.
 
@@ -22,7 +24,7 @@
 
 ## 0. 준비
 
-lb(`ssh kevin@192.168.0.232`)에서 실행합니다. Kubespray 설정 두 가지가 필요합니다(이미 적용됨).
+lb(`ssh kevin@192.168.0.232`)에서 실행합니다. Kubespray 설정 두 가지가 필요합니다. 클러스터 설치 전에 [prepare.sh](../kubespray/prepare.sh)가 넣습니다.
 
 - `etcd_metrics_port: 2381`: etcd 상태 수집
 - `local_path_provisioner_enabled: true`: 데이터를 저장할 PV를 자동으로 만들어 줌
@@ -218,13 +220,14 @@ kubectl -n app scale deploy/api3 --replicas=1
 ## 7. 배포·회수 스크립트 (제출용)
 
 ```bash
-./deploy.sh      # 네임스페이스, 대시보드, 관제 도구, 테스트 앱을 모두 설치
+./deploy.sh      # 네임스페이스, 대시보드, 관제 도구, 테스트 앱, Headlamp를 모두 설치
 ./delete.sh      # 모두 삭제. 저장된 지표, 로그, 트레이스와 Grafana 설정도 지워짐
 ```
 - 손으로 하나씩 설치해 확인한 명령을 순서대로 모은 것입니다.
 - 대시보드 JSON 2개는 ConfigMap으로 들어가 Grafana가 자동으로 불러옵니다.
 - 다시 설치하면 Grafana 비밀번호는 처음 상태(admin / admin)로 돌아갑니다. 로그인하면 바로 바꿉니다.
-- lb의 node-exporter는 apt로 설치한 것이라 스크립트에 들어 있지 않습니다.
+- lb의 node-exporter는 클러스터 밖이라 `kubespray/prepare.sh`가 apt로 설치합니다.
+- `deploy.sh`로 Headlamp를 설치했다면 `docs/headlamp/install.sh`(Helm)는 실행하지 않습니다. 같은 이름이 이미 있어서 실패합니다.
 
 ---
 

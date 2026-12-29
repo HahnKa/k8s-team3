@@ -8,30 +8,30 @@
 
 0. 지금 클러스터(준영 설치 포함)를 남기려면, 9대를 끄고 `완성본` 스냅샷을 먼저 찍습니다.
 1. 9대를 `before-deploy` 스냅샷으로 되돌리고 켭니다.
-2. 아래를 실행합니다. 이름 등록, 설정 확인, 종료까지 합니다. 8대와 lb 모두 `192.168.0.232`가 나와야 합니다.
+2. 스냅샷으로 되돌리면 lb의 저장소도 예전 내용이 되므로 최신으로 받은 뒤, 준비 스크립트를 실행합니다. 마지막에 `준비 끝`이 나와야 합니다.
+
+```bash
+cd ~/k8s-team3 && git pull      # 폴더가 없으면 git clone https://github.com/HahnKa/k8s-team3.git
+bash ~/k8s-team3/kubespray/prepare.sh
+```
+
+[prepare.sh](prepare.sh)가 하는 일(여러 번 실행해도 됩니다):
+
+- 노드 8대와 lb의 `/etc/hosts`에 `192.168.0.232 api.team3` 등록
+- Kubespray 설정에서 `api.team3`, `etcd_metrics_port: 2381`, `local_path_provisioner_enabled: true`를 확인하고, 없거나 다르면 고침
+- lb에 node-exporter 설치
+- 9대 모두 `api.team3`가 `192.168.0.232`로 나오는지, lb의 node-exporter와 HAProxy가 떠 있는지 확인
+
+성공하면 9대를 끕니다.
 
 ```bash
 cd ~/kubespray && source ~/kubespray-venv/bin/activate
 INV=inventory/team3-5w/inventory.ini
-F=inventory/team3-5w/group_vars/all/zz-team3.yml
-K=inventory/team3-5w/group_vars/k8s_cluster/zz-team3.yml
-
-ansible -i $INV all -b -m lineinfile -a "path=/etc/hosts line='192.168.0.232 api.team3'"
-grep -q 'api.team3' /etc/hosts || echo '192.168.0.232 api.team3' | sudo tee -a /etc/hosts
-ansible -i $INV all -m command -a "getent hosts api.team3"
-getent hosts api.team3
-
-# before-deploy 스냅샷에 없는 줄은 추가됩니다
-grep -q '^apiserver_loadbalancer_domain_name' $F || echo 'apiserver_loadbalancer_domain_name: "api.team3"' >> $F
-grep -q '^etcd_metrics_port' $F || echo 'etcd_metrics_port: 2381' >> $F
-grep -q '^local_path_provisioner_enabled' $K || echo 'local_path_provisioner_enabled: true' >> $K
-cat $F $K
-
 ansible -i $INV all -b -m command -a "shutdown -h +1"
 sudo shutdown -h +2
 ```
 
-3. 9대가 꺼지면 `before-deploy`를 새로 찍고 켭니다.
+3. 9대가 꺼지면 `before-deploy`를 새로 찍고 켭니다. 이 스냅샷에는 준비가 끝난 상태와 최신 스크립트가 들어 있어 발표 당일에는 2번을 건너뜁니다.
 4. 배포하고 확인합니다.
 
 ```bash
@@ -45,6 +45,15 @@ ansible -i $INV kube_control_plane -m shell -a "curl -s http://127.0.0.1:2381/me
 ```
 
 노드 8대 `Ready`, `healthz` `ok`, master 3대의 메트릭, `local-path`가 보이면 성공입니다.
+
+5. 관제 도구, 테스트 앱, Headlamp를 한 번에 설치합니다. lb에 kubectl 접속 설정이 없으면 스크립트가 새 클러스터의 것을 가져옵니다.
+
+```bash
+~/k8s-team3/observability/deploy.sh
+watch kubectl get pods -A       # 모두 Running이면 Ctrl+C
+```
+
+Headlamp는 `http://192.168.0.236:30005`이고, 토큰 받는 명령은 스크립트 마지막 줄에 나옵니다.
 
 ### 실패하면 IP 방식으로
 
@@ -82,7 +91,7 @@ $K get pods,svc -o wide
 curl http://192.168.0.230
 ```
 
-Observability 설치 전에 `$K delete svc web && $K delete deployment web`로 .230을 비웁니다.
+Observability 설치 전에 `$K delete svc web && $K delete deployment web`로 .230을 비우고 `~/k8s-team3/observability/deploy.sh`를 실행합니다.
 
 ## 실패했을 때
 
