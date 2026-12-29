@@ -1,0 +1,5 @@
+# Headlamp Helm values (chart headlamp/headlamp 0.47.0)
+# MetalLB 풀이 192.168.0.230/32 하나뿐이고 app/nginx가 쓰고 있어서 NodePort로 연다.
+service:
+  type: NodePort
+  nodePort: 30005   # 사용 중: 30080(nginx), 30003(prometheus), 30004(grafana)
