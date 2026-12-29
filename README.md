@@ -25,6 +25,7 @@ lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubesp
 
 ## 기록
 
+- [Kubespray workbook (배포, 확인, 회수, 오류, 걸린 시간)](kubespray/workbook.md)
 - [배포 순서 (리허설, 발표 당일)](kubespray/deploy-guide.md)
 - [작업 기록 12/28](docs/work-log-2026-12-28.md)
 - [오류 해결 기록](docs/troubleshooting.md)
