@@ -224,6 +224,7 @@ kubectl -n app scale deploy/api3 --replicas=1
 ./delete.sh      # 모두 삭제. 저장된 지표, 로그, 트레이스와 Grafana 설정도 지워짐
 ```
 - 손으로 하나씩 설치해 확인한 명령을 순서대로 모은 것입니다.
+- 클러스터까지 함께 설치하고 지울 때는 저장소 맨 위의 `cluster-deploy.sh`, `cluster-delete.sh`를 씁니다.
 - 대시보드 JSON 2개는 ConfigMap으로 들어가 Grafana가 자동으로 불러옵니다.
 - 다시 설치하면 Grafana 비밀번호는 처음 상태(admin / admin)로 돌아갑니다. 로그인하면 바로 바꿉니다.
 - lb의 node-exporter는 클러스터 밖이라 `kubespray/prepare.sh`가 apt로 설치합니다.

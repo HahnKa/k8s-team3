@@ -9,6 +9,15 @@
 | [observability/](observability/) | values 파일, 설치 명령 | 준영 |
 | [docs/](docs/) | 설계도, 오류 해결 기록 | 함께 |
 
+## 배포와 회수
+
+lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubespray/deploy-guide.md)에 있습니다.
+
+```bash
+~/k8s-team3/cluster-deploy.sh   # 클러스터, 관제 도구, 테스트 앱, Headlamp를 모두 설치
+~/k8s-team3/cluster-delete.sh   # 모두 지우고 클러스터까지 삭제
+```
+
 ## 올릴 때 지킬 것
 
 - 비밀번호, API 키, 토큰, SSH 개인 키, `admin.conf`는 올리지 않습니다.
