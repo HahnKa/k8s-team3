@@ -1,0 +1,57 @@
+# Headlamp 모니터링(보기 전용) 로그인 계정. 보기만 되고 만들기·고치기·지우기는 안 된다.
+# 토큰: kubectl -n headlamp create token headlamp-monitor --duration=24h
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp-monitor
+  namespace: headlamp
+---
+# 쿠버네티스 기본 ClusterRole view: namespace 안 리소스 읽기 전용. Secret 내용은 못 본다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-monitor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: headlamp-monitor
+    namespace: headlamp
+---
+# view에는 노드 같은 클러스터 범위 리소스가 없어서 Headlamp 개요 화면이 비어 보인다.
+# 그 부분만 읽기 전용(get, list, watch)으로 더한다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-monitor-cluster
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingressclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-monitor-cluster
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-monitor-cluster
+subjects:
+  - kind: ServiceAccount
+    name: headlamp-monitor
+    namespace: headlamp
