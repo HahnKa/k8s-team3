@@ -1,0 +1,91 @@
+# VM 9대 - 기본 설정 확인(swap, ufw, ip_forward, nfs-common, sudo, 디스크)
+kevin@lb:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  3.3G   42G   8% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+
+kevin@master1:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   38G  2.7G   33G   8% /
+  ubuntu-vg   1   1   0 wz--n- <38.00g    0 
+
+kevin@master2:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   38G  2.7G   33G   8% /
+  ubuntu-vg   1   1   0 wz--n- <38.00g    0 
+
+kevin@master3:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   38G  2.7G   33G   8% /
+  ubuntu-vg   1   1   0 wz--n- <38.00g    0 
+
+kevin@worker1:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  2.7G   42G   6% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+
+kevin@worker2:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  2.7G   42G   6% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+
+kevin@worker3:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  2.7G   42G   6% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+
+kevin@worker4:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  2.7G   42G   6% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+
+kevin@worker5:~$ swapon --show | wc -l; systemctl is-enabled ufw; sysctl net.ipv4.ip_forward; dpkg -s nfs-common | grep Status; sudo -n true && echo 'NOPASSWD sudo OK'; cat /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg; df -h / | tail -1; sudo vgs --noheadings
+0
+disabled
+net.ipv4.ip_forward = 1
+Status: install ok installed
+NOPASSWD sudo OK
+network: {config: disabled}
+/dev/mapper/ubuntu--vg-ubuntu--lv   47G  2.7G   42G   6% /
+  ubuntu-vg   1   1   0 wz--n- <48.00g    0 
+

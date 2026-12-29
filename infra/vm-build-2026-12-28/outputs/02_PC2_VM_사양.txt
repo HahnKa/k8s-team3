@@ -1,0 +1,42 @@
+# PC2 - VM별 사양(showvminfo)
+PS C:\Users\hi> VBoxManage showvminfo <VM> --machinereadable | findstr ...
+[lb] 
+ostype="Ubuntu 24.04 LTS (Noble Numbat) (64-bit)"
+CfgFile="D:\\team3\\lb\\lb.vbox"
+hardwareuuid="82c368c1-c9e2-481e-a47b-8c0f65638484"
+memory=2048
+cpus=2
+VMState="running"
+bridgeadapter1="Realtek PCIe GbE Family Controller"
+macaddress1="0800277DB9DD"
+nic1="bridged"
+[master2] 
+ostype="Ubuntu 24.04 LTS (Noble Numbat) (64-bit)"
+CfgFile="D:\\team3\\master2\\master2.vbox"
+hardwareuuid="a31a63dc-6521-4548-a9c4-d5d06c2b838b"
+memory=4096
+cpus=2
+VMState="livesnapshotting"
+bridgeadapter1="Realtek PCIe GbE Family Controller"
+macaddress1="0800272CC789"
+nic1="bridged"
+[worker3] 
+ostype="Ubuntu 24.04 LTS (Noble Numbat) (64-bit)"
+CfgFile="D:\\team3\\worker3\\worker3.vbox"
+hardwareuuid="b37b0e95-02ea-4ecc-a10a-6a625a79b294"
+memory=6144
+cpus=2
+VMState="running"
+bridgeadapter1="Realtek PCIe GbE Family Controller"
+macaddress1="08002770184A"
+nic1="bridged"
+[worker4] 
+ostype="Ubuntu 24.04 LTS (Noble Numbat) (64-bit)"
+CfgFile="D:\\team3\\worker4\\worker4.vbox"
+hardwareuuid="e1520f32-7dbe-460b-b44d-339895368968"
+memory=6144
+cpus=2
+VMState="running"
+bridgeadapter1="Realtek PCIe GbE Family Controller"
+macaddress1="080027101E8D"
+nic1="bridged"

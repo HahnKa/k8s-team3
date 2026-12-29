@@ -1,0 +1,55 @@
+# VM 9대 - 겹치는 값 확인(문서 5-4)
+kevin@lb:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+lb
+f2c8a71a52c94af6aacdba6b4377eb50
+c168c382-e2c9-1e48-a47b-8c0f65638484
+enp0s3           UP             08:00:27:7d:b9:dd <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@master1:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+master1
+7e17599d52354361a54d5eb7d809d185
+7ced5f81-d442-8847-a383-209e96a7ffd8
+enp0s3           UP             08:00:27:e1:c0:da <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@master2:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+master2
+ca272757fcdb491184ffd09835bde829
+dc631aa3-2165-4845-a9c4-d5d06c2b838b
+enp0s3           UP             08:00:27:2c:c7:89 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@master3:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+master3
+1337717df960482b80f9d388f51221c6
+405c8fb7-95e9-584c-9805-88da67778031
+enp0s3           UP             08:00:27:bd:ff:73 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@worker1:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+worker1
+0dba701b07be428e835551b220f7f6f4
+309a32a4-05d0-1c47-808d-63986751870e
+enp0s3           UP             08:00:27:2c:1a:d4 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@worker2:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+worker2
+6373737be3674eabb1f300e3bb202a7c
+df8395c1-5856-d54e-b8f0-63b07a0f069b
+enp0s3           UP             08:00:27:31:96:52 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@worker3:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+worker3
+4943206601ce492ca3dad366490e93c8
+950e7bb3-ea02-cc4e-a10a-6a625a79b294
+enp0s3           UP             08:00:27:70:18:4a <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@worker4:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+worker4
+5c887ad1a1e0439c857e9f077f8496f8
+320f52e1-be7d-0b46-b44d-339895368968
+enp0s3           UP             08:00:27:10:1e:8d <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+kevin@worker5:~$ hostname; cat /etc/machine-id; sudo cat /sys/class/dmi/id/product_uuid; ip -br link | grep -v lo
+worker5
+4ab6cdfcef2c4db89f6ce4ec16995d95
+5021716c-3303-3d48-bf6f-e6a9d98c4827
+enp0s3           UP             08:00:27:2b:50:28 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+

@@ -1,0 +1,42 @@
+# worker5 - 명령 기록 설정과 기록 예
+kevin@worker5:~$ cat /etc/profile.d/cmdlog.sh; cat /etc/rsyslog.d/30-cmdlog.conf; cat /etc/logrotate.d/cmdlog; sudo tail -5 /var/log/commands.log
+# Record every interactive bash command (history + /var/log/commands.log)
+if [ -n "$BASH_VERSION" ] && [ -z "$__CMDLOG_LOADED" ]; then
+  case $- in *i*)
+    __CMDLOG_LOADED=1
+    export HISTTIMEFORMAT='%F %T '
+    shopt -s histappend
+    __cmdlog() {
+      local rc=$? c
+      HISTSIZE=-1; HISTFILESIZE=-1; HISTCONTROL=
+      history -a
+      c=$(HISTTIMEFORMAT= history 1)
+      if [ -n "$__CMDLOG_INIT" ] && [ "$c" != "$__CMDLOG_LAST" ]; then
+        logger -p local6.info -t cmdlog -- "user=$(id -un) from=${SUDO_USER:-$(id -un)} tty=$(tty 2>/dev/null) pwd=$PWD rc=$rc cmd=$(printf '%s' "$c" | sed 's/^ *[0-9]* *//')"
+      fi
+      __CMDLOG_INIT=1; __CMDLOG_LAST=$c
+      history -n
+    }
+    PROMPT_COMMAND="__cmdlog${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+  ;; esac
+fi
+local6.*    /var/log/commands.log
+& stop
+/var/log/commands.log {
+    su root syslog
+    weekly
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 640 syslog adm
+    postrotate
+        /usr/lib/rsyslog/rsyslog-rotate
+    endscript
+}
+2026-12-28T19:30:34.350821+09:00 worker5 cmdlog: user=kevin from=kevin tty=/dev/pts/0 pwd=/home/kevin rc=0 cmd=echo test-kevin-1
+2026-12-28T19:30:34.358905+09:00 worker5 cmdlog: user=kevin from=kevin tty=/dev/pts/0 pwd=/tmp rc=0 cmd=cd /tmp
+2026-12-28T19:30:34.367752+09:00 worker5 cmdlog: user=kevin from=kevin tty=/dev/pts/0 pwd=/tmp rc=2 cmd=ls /nonexistent
+2026-12-28T19:30:34.398812+09:00 worker5 cmdlog: user=root from=kevin tty=/dev/pts/1 pwd=/root rc=0 cmd=echo test-root-1
+2026-12-28T19:30:34.407847+09:00 worker5 cmdlog: user=kevin from=kevin tty=/dev/pts/0 pwd=/tmp rc=0 cmd=sudo -i

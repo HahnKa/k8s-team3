@@ -1,0 +1,48 @@
+# PC1 - VM 폴더와 디스크 파일
+PS C:\Users\hi> dir D:\team3 ; VBoxManage list hdds
+ D 드라이브의 볼륨: 새 볼륨
+ 볼륨 일련 번호: C2E8-A598
+
+ D:\team3 디렉터리
+
+2026-12-28  오후 06:48    <DIR>          .
+2026-12-28  오후 06:48    <DIR>          ..
+2026-12-28  오후 07:22    <DIR>          master1
+2026-12-28  오후 07:22    <DIR>          master3
+2026-12-28  오후 06:31     4,080,486,400 ubuntu-24.04.5-live-server-amd64.iso
+2026-12-28  오후 07:22    <DIR>          worker1
+2026-12-28  오후 07:22    <DIR>          worker2
+2026-12-28  오후 07:22    <DIR>          worker5
+2026-12-28  오후 06:48    <DIR>          _unattended
+               1개 파일       4,080,486,400 바이트
+               8개 디렉터리  959,407,333,376 바이트 남음
+State:          locked read
+Location:       D:\team3\worker2\worker2.vdi
+Capacity:       51200 MBytes
+State:          locked write
+Location:       D:\team3\worker2\Snapshots\{276347ba-6d9e-462f-8274-84deb7064872}.vdi
+Capacity:       51200 MBytes
+State:          locked read
+Location:       D:\team3\worker1\worker1.vdi
+Capacity:       51200 MBytes
+State:          locked write
+Location:       D:\team3\worker1\Snapshots\{7a230ed7-6867-41ab-a5af-6a317634140b}.vdi
+Capacity:       51200 MBytes
+State:          locked read
+Location:       D:\team3\master1\master1.vdi
+Capacity:       40960 MBytes
+State:          created
+Location:       D:\team3\master1\Snapshots\{a4507926-e8f0-45d2-a75d-e98843a12254}.vdi
+Capacity:       40960 MBytes
+State:          locked read
+Location:       D:\team3\master3\master3.vdi
+Capacity:       40960 MBytes
+State:          locked write
+Location:       D:\team3\master3\Snapshots\{95730b69-a6c3-4e87-9017-93ce692c8d2e}.vdi
+Capacity:       40960 MBytes
+State:          locked read
+Location:       D:\team3\worker5\worker5.vdi
+Capacity:       51200 MBytes
+State:          locked write
+Location:       D:\team3\worker5\Snapshots\{bcd3cd95-e743-4640-9c7f-480dbf885b1a}.vdi
+Capacity:       51200 MBytes

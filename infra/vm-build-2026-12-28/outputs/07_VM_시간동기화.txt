@@ -1,0 +1,55 @@
+# VM 9대 - 시간대와 NTP 동기화(timedatectl)
+kevin@lb:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:49 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@master1:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:50 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@master2:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:51 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@master3:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:52 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@worker1:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:52 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@worker2:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:52 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@worker3:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:52 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@worker4:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:53 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+
+kevin@worker5:~$ timedatectl | grep -E 'Local time|Time zone|synchronized|NTP service'
+               Local time: Mon 2026-12-28 19:35:54 KST
+                Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active
+

@@ -1,0 +1,49 @@
+# PC1 - 무인 설치 설정 파일(master1, 비밀번호는 VirtualBox가 해시로 채움)
+PS C:\Users\hi> type D:\team3\_unattended\master1-user-data
+#cloud-config
+autoinstall:
+  version: 1
+  apt:
+    fallback: offline-install
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Asia/Seoul
+  shutdown: reboot
+  network:
+    version: 2
+    ethernets:
+      nic0:
+        match:
+          name: "en*"
+        dhcp4: false
+        addresses: [192.168.0.233/24]
+        routes:
+          - to: default
+            via: 192.168.0.1
+        nameservers:
+          addresses: [203.248.252.2, 164.124.101.2]
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+    swap:
+      size: 0
+  ssh:
+    install-server: true
+    allow-pw: true
+    authorized-keys:
+      - "ssh-ed25519 (개인 PC 공개 키, 생략)"
+  packages:
+    - nfs-common
+  identity:
+    hostname: 'master1'
+    username: 'kevin'
+    realname: 'kevin'
+    password: '@@VBOX_INSERT_USER_PASSWORD_SHACRYPT512@@'
+  late-commands:
+    - echo 'kevin ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/90-kevin
+    - chmod 440 /target/etc/sudoers.d/90-kevin
+    - echo 'net.ipv4.ip_forward=1' > /target/etc/sysctl.d/99-k8s.conf
+    - sed -i '/\sswap\s/ s/^/#/' /target/etc/fstab
+    - curtin in-target --target=/target -- systemctl disable ufw

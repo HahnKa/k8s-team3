@@ -1,0 +1,15 @@
+# PC1 (192.168.0.164) - VirtualBox 버전과 VM 목록
+PS C:\Users\hi> VBoxManage --version; VBoxManage list vms; VBoxManage list runningvms
+7.2.22r175245
+--- list vms 
+"master1" {815fed7c-42d4-4788-a383-209e96a7ffd8}
+"master3" {b78f5c40-e995-4c58-9805-88da67778031}
+"worker1" {a4329a30-d005-471c-808d-63986751870e}
+"worker2" {c19583df-5658-4ed5-b8f0-63b07a0f069b}
+"worker5" {6c712150-0333-483d-bf6f-e6a9d98c4827}
+--- list runningvms 
+"master1" {815fed7c-42d4-4788-a383-209e96a7ffd8}
+"master3" {b78f5c40-e995-4c58-9805-88da67778031}
+"worker1" {a4329a30-d005-471c-808d-63986751870e}
+"worker2" {c19583df-5658-4ed5-b8f0-63b07a0f069b}
+"worker5" {6c712150-0333-483d-bf6f-e6a9d98c4827}

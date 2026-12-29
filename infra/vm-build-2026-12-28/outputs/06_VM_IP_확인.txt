@@ -1,0 +1,55 @@
+# VM 9대 - 호스트 이름, IP, 게이트웨이, DNS
+kevin@lb:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+lb
+enp0s3           UP             192.168.0.232/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@master1:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+master1
+enp0s3           UP             192.168.0.233/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@master2:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+master2
+enp0s3           UP             192.168.0.234/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@master3:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+master3
+enp0s3           UP             192.168.0.235/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@worker1:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+worker1
+enp0s3           UP             192.168.0.236/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@worker2:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+worker2
+enp0s3           UP             192.168.0.237/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@worker3:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+worker3
+enp0s3           UP             192.168.0.238/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@worker4:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+worker4
+enp0s3           UP             192.168.0.231/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+
+kevin@worker5:~$ hostname; ip -br -4 addr show | grep -v lo; ip route | grep default; resolvectl dns | grep -v 'Global'
+worker5
+enp0s3           UP             192.168.0.30/24 
+default via 192.168.0.1 dev enp0s3 proto static 
+Link 2 (enp0s3): 203.248.252.2 164.124.101.2
+

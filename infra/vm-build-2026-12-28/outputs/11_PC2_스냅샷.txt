@@ -1,0 +1,18 @@
+# PC2 - 스냅샷 목록
+PS C:\Users\hi> VBoxManage snapshot <VM> list
+[lb] 
+   Name: base-live-1911 (UUID: d825fa63-f2ce-468a-ba5e-405e35c3fd7a)
+   Description: Ubuntu 24.04.5 base, static IP, NTP, base packages (2026-12-28)
+      Name: base-before-kubespray (UUID: 5b8fe7cd-188c-4c65-be70-3acf14a8365f) *
+      Description: Powered off. Ubuntu 24.04.5 base, static IP, NTP, base packages, command logging (2026-12-28)
+[master2] 
+   Name: base-before-kubespray (UUID: e133296e-e528-4dc4-9d62-157d6b7109c9) *
+   Description: Powered off. Ubuntu 24.04.5 base, static IP, NTP, base packages, command logging (2026-12-28)
+[worker3] 
+   Name: base-old-1922 (UUID: 93974ee0-0375-4c3b-a36e-1ed89398a086)
+   Description: Ubuntu 24.04.5 base, static IP, NTP, base packages (2026-12-28)
+      Name: base-before-kubespray (UUID: 0567f2aa-88c2-4085-bee6-71312f053b97) *
+      Description: Powered off. Ubuntu 24.04.5 base, static IP, NTP, base packages, command logging (2026-12-28)
+[worker4] 
+   Name: base-before-kubespray (UUID: d544c233-8c16-4571-ad0f-9e325842dd91) *
+   Description: Powered off. Ubuntu 24.04.5 base, static IP, NTP, base packages, command logging (2026-12-28)
