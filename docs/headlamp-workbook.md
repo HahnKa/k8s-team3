@@ -118,6 +118,8 @@ kubectl -n headlamp create token headlamp-admin --duration=24h
 
 ## 6. 다시 설치하기
 
+> `observability/deploy.sh`가 Headlamp까지 같은 구성으로 설치합니다. 그 스크립트를 썼다면 이 절은 건너뜁니다. 아래는 Headlamp만 Helm으로 따로 설치할 때의 방법입니다.
+
 클러스터를 다시 올린 뒤 `docs/headlamp/` 폴더의 파일 3개를 master1에 복사하고 실행합니다.
 
 **서버: master1 (192.168.0.233)**
