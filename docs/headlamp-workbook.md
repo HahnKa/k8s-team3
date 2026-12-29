@@ -200,6 +200,60 @@ curl -s http://192.168.0.236:30005/plugins
 |---|---|---|
 | 플러그인 설치 로그는 성공인데 `/plugins` 목록에 prometheus만 나옴 | Headlamp가 먼저 뜬 뒤에 플러그인이 받아짐. 플러그인 감시가 꺼져 있어(`Watch Plugins Changes: false`) 목록에 안 잡힌 것으로 **추측** | 실행 인자에 `-watch-plugins-changes`를 넣으니 목록에 나옴 |
 
+## 10. 보기 전용 계정 만들기 (2026-12-29 저녁)
+
+`headlamp-admin`은 cluster-admin이라 무엇이든 고칠 수 있습니다. 보기만 하는 사람에게 줄 계정 `headlamp-viewer`를 따로 만들었습니다. 파일은 `observability/5-headlamp/headlamp-viewer.yaml`이고, `deploy.sh`가 `5-headlamp/` 폴더를 통째로 적용하므로 재배포 때도 같이 생깁니다.
+
+| 계정 | 권한 | 쓰는 사람 |
+|---|---|---|
+| `headlamp-admin` | cluster-admin (전부 가능) | 배포·수정하는 사람 |
+| `headlamp-viewer` | 읽기 전용 | 보기만 하는 사람 |
+
+`headlamp-viewer`의 권한은 두 가지를 묶은 것입니다.
+
+- 쿠버네티스 기본 ClusterRole `view`: namespace 안 리소스(파드, 디플로이먼트, 서비스, 컨피그맵, 로그 등) 읽기. Secret은 못 봄
+- `headlamp-viewer-cluster`(새로 만듦): `view`에 없는 노드, PV, 스토리지클래스, 인그레스클래스, CRD, 메트릭을 읽기만(get, list, watch). 이것이 없으면 Headlamp 개요 화면에서 노드가 안 보임
+
+### 10-1. 만들기
+
+**서버: lb (192.168.0.232)**
+
+```bash
+kubectl -n headlamp get sa                                   # 미리 확인: headlamp-viewer 없음
+kubectl apply -f observability/5-headlamp/headlamp-viewer.yaml
+```
+
+### 10-2. 권한 확인
+
+**서버: lb (192.168.0.232)**
+
+```bash
+U=system:serviceaccount:headlamp:headlamp-viewer
+kubectl auth can-i get pods -A --as=$U                 # yes
+kubectl auth can-i list nodes --as=$U                  # yes
+kubectl auth can-i get pods/log -n app --as=$U         # yes
+kubectl auth can-i get secrets -n app --as=$U          # no
+kubectl auth can-i create deployments -n app --as=$U   # no
+kubectl auth can-i update deployments -n app --as=$U   # no
+kubectl auth can-i delete pods -n app --as=$U          # no
+kubectl auth can-i create pods/exec -n app --as=$U     # no
+kubectl auth can-i patch nodes --as=$U                 # no
+kubectl auth can-i delete namespaces --as=$U           # no
+```
+
+실제 토큰으로도 API 서버를 불러 확인했습니다. 파드·노드 목록은 200, Secret 조회와 파드 삭제·디플로이먼트 수정(dry-run)은 403이었습니다.
+
+### 10-3. 토큰 받기
+
+**서버: lb (192.168.0.232)**
+
+```bash
+kubectl -n headlamp create token headlamp-viewer --duration=24h
+# 출력: (보안상 생략)
+```
+
+Headlamp 로그인 화면에 이 토큰을 넣으면 보기 전용으로 들어갑니다. 화면에 수정·삭제 버튼이 보여도 누르면 권한 오류가 납니다(화면은 직접 확인하지 못했고, API가 403을 주는 것은 확인함).
+
 ## 출처
 
 - Headlamp Helm 차트 저장소: https://kubernetes-sigs.github.io/headlamp/
@@ -207,3 +261,4 @@ curl -s http://192.168.0.236:30005/plugins
 - Kubernetes 블로그, Kubernetes Dashboard to Headlamp: https://kubernetes.io/blog/2026/07/13/kubernetes-dashboard-to-headlamp/
 - AI Assistant 플러그인 README: https://github.com/headlamp-k8s/plugins/tree/main/ai-assistant
 - Headlamp 차트 README (pluginsManager): https://github.com/kubernetes-sigs/headlamp/tree/main/charts/headlamp
+- 쿠버네티스 RBAC 문서 (기본 역할 view): https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles
