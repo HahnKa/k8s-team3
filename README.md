@@ -24,7 +24,7 @@
 
 ![3팀 설계도](docs/team3-architecture-preview.png)
 
-원본: [docs/team3-architecture-draft.drawio](docs/team3-architecture-draft.drawio)
+원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (1페이지)
 
 ### 네트워크 흐름도
 
@@ -32,4 +32,4 @@ nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까�
 
 ![3팀 네트워크 흐름도](docs/team3-network-flow-preview.png)
 
-원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (1페이지 설계도, 2페이지 흐름도)
+원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (2페이지)
