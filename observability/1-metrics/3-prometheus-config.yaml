@@ -8,7 +8,7 @@ data:
   prometheus.yml: |
     global:
       scrape_interval: 15s
-      evaluation_interval: 15s
+      evaluation_interval: 5s      # 경보 조건은 5초마다 검사
     rule_files:
     - /etc/prometheus/alerts.yml
 
@@ -115,16 +115,25 @@ data:
     groups:
     - name: team3
       rules:
+      # 빠른 신호: node-exporter가 10초 넘게 응답하지 않음 (노드는 멀쩡할 수도 있음)
+      - alert: 노드응답없음
+        expr: up{job="node-exporter"} == 0
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.node }}의 node-exporter가 응답하지 않습니다"
+      # 확정: 쿠버네티스가 약 40초 기다린 뒤 NotReady로 판정
       - alert: 노드꺼짐
         expr: kube_node_status_condition{condition="Ready",status="true"} == 0
-        for: 30s
+        for: 5s
         labels:
           severity: critical
         annotations:
           summary: "{{ $labels.node }} 노드가 Ready가 아닙니다"
       - alert: etcd멤버감소
         expr: (count(up{job="kube-etcd"} == 1) or vector(0)) < 3
-        for: 30s
+        for: 10s
         labels:
           severity: critical
         annotations:

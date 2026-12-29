@@ -41,8 +41,8 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "응답하는 노드",
-      "description": "Ready 상태인 노드 수입니다. 마스터 3대와 워커 5대입니다.",
+      "title": "노드",
+      "description": "왼쪽은 node-exporter가 응답하는 노드 수(약 15초 안에 바뀜), 오른쪽은 쿠버네티스가 Ready로 판정한 노드 수(약 40초 뒤부터 바뀜)입니다. 응답만 줄면 node-exporter만 멈춘 것일 수 있고, 둘 다 줄면 노드가 꺼진 것입니다.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -60,7 +60,19 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count((kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 1) and on (node) (up{job=\"node-exporter\"} == 1)) or vector(0)",
+          "expr": "count(up{job=\"node-exporter\"} == 1) or vector(0)",
+          "legendFormat": "응답",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+          "legendFormat": "Ready",
           "instant": true,
           "range": false
         }
@@ -87,20 +99,46 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "응답"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "orange",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 8
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "colorMode": "background_solid",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "vertical"
       }
     },
     {
