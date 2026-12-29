@@ -31,7 +31,7 @@
 3팀의 멀티 노드 쿠버네티스 클러스터에 메트릭, 로그, 트레이스 관제를 설치해, 구축과 배포가 정상인지 한 화면에서 확인하고 이상이 생기면 원인까지 찾을 수 있게 구성함. 2026년 12월 28일에 연습용 클러스터에서 설치와 확인 완료
 
 - 환경 : 마스터 3대, 워커 5대, lb 1대. Kubernetes v1.36.4, Kubespray v2.32.0
-- 메트릭 흐름 : node-exporter, kube-state-metrics, etcd, API 서버, cAdvisor, lb → Prometheus가 15초마다 가져감 → Grafana
+- 메트릭 흐름 : node-exporter, kube-state-metrics, etcd, API 서버, cAdvisor, lb → Prometheus가 5초마다 가져감(cAdvisor와 lb는 15초) → Grafana
 - 로그 흐름 : 파드 로그, etcd 로그(journald) → Alloy가 읽어서 보냄 → Loki → Grafana
 - 트레이스 흐름 : Flask 앱(OpenTelemetry) → Tempo(4318) → Grafana
 
@@ -81,7 +81,7 @@
 | --- | --- | --- | --- |
 | ① 배포 실패 | 없는 이미지 버전으로 배포 | 문제 파드 패널에 `ImagePullBackOff` | `rollout undo`로 이전 버전 복구 |
 | ② 앱 장애 | api3를 중지 | `/chain`이 500 오류, api2 로그에 연결 실패 | api3를 다시 실행 |
-| ③ 마스터 1대 중지 | etcd 리더인 마스터를 끔 | etcd 2 / 3, 리더 변경, 경보 발생 | 마스터를 켜고 3 / 3 확인 |
+| ③ 마스터 1대 중지 | etcd 리더인 마스터를 끔 | 응답하는 노드 7 / 8, etcd 2 / 3, 리더 변경, 경보 발생 | 마스터를 켜고 3 / 3 확인 |
 | ④ 회수와 재배포 | 관제를 모두 지움 | 파드가 없는 것을 확인 | `deploy.sh`로 다시 설치 |
 
 ### 5) 설치 방식과 파일 구성
@@ -95,6 +95,7 @@ k8s-observability/
 ├── 2-logs/      Loki, Alloy
 ├── 3-traces/    Tempo
 ├── 4-app/       nginx, api1, api2, api3
+├── 5-headlamp/  Headlamp (12월 29일에 팀원이 추가)
 ├── dashboard.json            클러스터 상태 화면
 ├── dashboard-resources.json  자원 사용량 화면
 ├── deploy.sh    배포 스크립트
@@ -233,7 +234,7 @@ namespace/app created
 ```
 
 <- 성공 기준 : `monitoring`, `logging`, `tracing`, `app`이 Active\
-<- 업무별로 나누면 문제가 생긴 곳을 찾기 쉽고, 네임스페이스별로 자원 사용량을 따로 볼 수 있음
+<- 업무별로 나누면 문제가 생긴 곳을 찾기 쉽고, 네임스페이스별로 자원 사용량을 따로 볼 수 있음. 12월 29일부터는 Headlamp용 `headlamp`까지 5개가 만들어짐
 
 ## 3. 메트릭 (monitoring)
 
@@ -475,6 +476,7 @@ data:
     scrape_configs:
     # 1) etcd: 파드가 아니라 마스터 VM에서 실행되므로 IP를 직접 적음
     - job_name: kube-etcd
+      scrape_interval: 5s
       static_configs:
       - targets:
         - "192.168.0.233:2381"
@@ -499,6 +501,7 @@ data:
 
     # 3) 노드: 쿠버네티스에 노드 목록을 물어봐서 자동으로 찾음
     - job_name: node-exporter
+      scrape_interval: 5s
       # 대상을 쿠버네티스에 물어봐서 찾음
       kubernetes_sd_configs:
       - role: node
@@ -516,6 +519,7 @@ data:
 
     # 4) 쿠버네티스 오브젝트 상태
     - job_name: kube-state-metrics
+      scrape_interval: 5s
       # kube-state-metrics가 붙인 라벨을 그대로 사용
       honor_labels: true
       static_configs:
@@ -524,6 +528,7 @@ data:
 
     # 5) API 서버: 마스터 3대를 자동으로 찾음
     - job_name: apiserver
+      scrape_interval: 5s
       scheme: https
       tls_config:
         ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
@@ -595,6 +600,7 @@ data:
 ```
 
 <- etcd와 lb는 파드가 아니라서 IP를 직접 적고, 나머지는 쿠버네티스에 물어봐서 자동으로 찾음\
+<- `scrape_interval: 5s` : 상태가 바뀐 것을 빨리 보려고 네 곳만 5초로 정함. 적지 않은 `cadvisor`와 `lb`는 위의 기본값 15초\
 <- `keep` : 화면과 경보에 쓰는 지표만 남기고 나머지는 저장하지 않음\
 <- `insecure_skip_verify` : kubelet이 노드마다 자체 서명 인증서를 써서 검사를 건너뜀 (실습 환경이라 허용한 절충)
 
@@ -2115,7 +2121,7 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 
 | 패널 | 확인하는 것 | 조회문 |
 | --- | --- | --- |
-| 노드 | Ready인 노드 8대 | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
+| 응답하는 노드 | Ready이면서 node-exporter도 응답하는 노드 8대 | `count((kube_node_status_condition{condition="Ready",status="true"} == 1) and on (node) (up{job="node-exporter"} == 1)) or vector(0)` |
 | API 서버 | 응답하는 API 서버 3대 | `count(up{job="apiserver"} == 1) or vector(0)` |
 | etcd 멤버 | 응답하는 etcd 3개 | `count(up{job="kube-etcd"} == 1) or vector(0)` |
 | 앱 버전별 정상 파드 | 배포가 진행되는지 | `kube_pod_container_info`와 `kube_pod_status_ready`를 묶어 이미지 버전별로 합계 |
@@ -2127,9 +2133,11 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 
 ![클러스터 상태 대시보드. 노드 8/8, API 서버 3/3, etcd 3/3](images/fig-6-1.png)
 
-그림 6-1. 클러스터 상태 화면
+그림 6-1. 클러스터 상태 화면 (12월 28일 캡처. 첫 패널의 이름과 etcd 리더의 색은 그 뒤에 바꿈)
 
-<- 성공 기준 : 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3, 문제 파드 없음\
+<- 성공 기준 : 응답하는 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3, 문제 파드 없음\
+<- 쿠버네티스는 노드의 답이 없어도 40초를 기다린 뒤 NotReady로 판정. 그래서 "응답하는 노드"는 node-exporter의 응답도 함께 확인해 먼저 표시함\
+<- 화면은 5초마다 새로고침됨\
 <- 로그와 트레이스는 `trace_id`로 이어짐. 로그에서 `WARN api3 느린 작업 1초`를 찾고 같은 `trace_id`의 트레이스를 열면 느린 구간이 api3라는 것까지 확인됨
 
 ### 3) 자원 사용량 화면
@@ -2291,7 +2299,7 @@ etcd_server_leader_changes_seen_total
 ### 1) 시연 전 준비
 
 - Grafana의 클러스터 상태 화면과 Prometheus의 Alerts 화면을 미리 열어 둠
-- 대시보드가 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3인지 확인
+- 대시보드가 응답하는 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3인지 확인
 - lb 창을 2개 열어 하나에는 요청을 계속 보내 둠
 
 ```bash
@@ -2360,7 +2368,7 @@ etcd_server_leader_changes_seen_total
 #### ③ 마스터 1대 중지
 
 - 상황 : etcd 리더인 마스터 VM 1대를 끔
-- 감지 : 대시보드의 etcd 2 / 3, Prometheus의 etcd멤버감소 경보
+- 감지 : 대시보드의 응답하는 노드 7 / 8과 etcd 2 / 3, Prometheus의 etcd멤버감소 경보
 - 원인분석 : etcd 리더 패널에서 리더가 다른 마스터로 바뀐 시각 확인
 - 조치 : 마스터를 다시 켜고 3 / 3으로 돌아오는지 확인
 
@@ -2381,7 +2389,7 @@ etcd_server_leader_changes_seen_total
 #### ④ 회수와 재배포
 
 - 상황 : 관제와 테스트 앱을 모두 지우고 다시 설치
-- 스크립트는 앞에서 손으로 실행한 `kubectl` 명령을 순서대로 모으고, 대시보드 자동 등록을 추가한 것
+- 스크립트는 앞에서 손으로 실행한 `kubectl` 명령을 순서대로 모으고, 대시보드 자동 등록과 Headlamp 설치를 추가한 것
 
 `deploy.sh`
 
@@ -2455,7 +2463,7 @@ kubectl delete namespace monitoring logging tracing app headlamp --ignore-not-fo
 | ① 배포 실패 | 문제 파드에 `ImagePullBackOff`, 기존 api1 3개는 그대로 응답 |  |
 | ① 롤백 | 문제 파드가 사라짐 |  |
 | ② api3 중지 | `/chain`이 500 오류, api2 로그에 api3 연결 실패 |  |
-| ③ 마스터 1대 중지 | 리더 변경, etcd 2 / 3, 경보 발생 |  |
+| ③ 마스터 1대 중지 | 응답하는 노드 7 / 8, etcd 2 / 3, 리더 변경, 경보 발생 |  |
 | ④ 회수와 재배포 | 모든 파드가 Running이 될 때까지 걸린 시간 |  |
 
 ### 4) 시연 후 정리

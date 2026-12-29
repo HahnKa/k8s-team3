@@ -3,6 +3,7 @@
 담당: 준영
 
 - [워크북](workbook.md): 단계별 명령, 결과, 캡처, 트러블슈팅, 시연 가이드
+- [모니터링 구조도](monitoring-architecture.png): draw.io 원본은 [monitoring-architecture.drawio](monitoring-architecture.drawio)
 - 한 번에 설치하기: `./deploy.sh`, 모두 지우기: `./delete.sh`
 - 테스트 앱이 외부 IP 192.168.0.230을 씁니다. 다른 LoadBalancer 서비스를 만들면 IP가 부족합니다.
 
@@ -163,7 +164,7 @@ Grafana → Explore → Tempo → TraceQL에서 조회합니다.
 
 | 패널 | 종류 | 데이터 | 조회문 |
 |---|---|---|---|
-| 노드 | Stat | Prometheus | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
+| 응답하는 노드 | Stat | Prometheus | `count((kube_node_status_condition{condition="Ready",status="true"} == 1) and on (node) (up{job="node-exporter"} == 1)) or vector(0)` |
 | API 서버 | Stat | Prometheus | `count(up{job="apiserver"} == 1)` |
 | etcd 멤버 | Stat | Prometheus | `count(up{job="kube-etcd"} == 1)` |
 | 앱별 정상 파드 | Time series | Prometheus | `kube_deployment_status_replicas_available{namespace="app"}` |
