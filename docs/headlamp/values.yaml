@@ -3,3 +3,14 @@
 service:
   type: NodePort
   nodePort: 30005   # 사용 중: 30080(nginx), 30003(prometheus), 30004(grafana)
+
+# AI Assistant 플러그인 (2026-12-29 추가). AI 키는 여기에 넣지 않고 각자 브라우저 설정 화면에서 넣는다.
+config:
+  watchPlugins: true   # 없으면 Headlamp가 먼저 뜨고 플러그인이 나중에 받아져서 목록에 안 잡힌다
+pluginsManager:
+  enabled: true
+  config:
+    plugins:
+      - name: ai-assistant
+        source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_ai_assistant
+        version: 0.5.0-alpha
