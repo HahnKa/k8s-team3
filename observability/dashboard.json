@@ -8,7 +8,7 @@
   "schemaVersion": 41,
   "version": 1,
   "editable": true,
-  "refresh": "10s",
+  "refresh": "5s",
   "time": {
     "from": "now-15m",
     "to": "now"
@@ -41,7 +41,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "노드",
+      "title": "응답하는 노드",
       "description": "Ready 상태인 노드 수입니다. 마스터 3대와 워커 5대입니다.",
       "datasource": {
         "type": "prometheus",
@@ -60,7 +60,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+          "expr": "count((kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 1) and on (node) (up{job=\"node-exporter\"} == 1)) or vector(0)",
           "instant": true,
           "range": false
         }
@@ -449,7 +449,7 @@
           "instant": true,
           "range": false,
           "format": "table",
-          "expr": "100 * (1 - avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])))"
+          "expr": "100 * (1 - avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m]))) and on (node) (up{job=~\"node-exporter|lb\"} == 1)"
         },
         {
           "refId": "B",
