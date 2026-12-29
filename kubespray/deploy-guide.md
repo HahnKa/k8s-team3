@@ -2,6 +2,27 @@
 
 처음 설치는 [VM 구성 문서](../infra/team3-vm-setup.md) 6절, 8절을 따릅니다. 여기는 그다음 순서입니다. 명령은 lb의 `~/kubespray`에서 실행합니다.
 
+## 한 번에 배포하고 회수하기
+
+제출용 스크립트 2개입니다. SSH가 끊겨도 이어지도록 lb의 tmux(`tmux new -s deploy`) 안에서 실행합니다.
+
+```bash
+~/k8s-team3/cluster-deploy.sh   # 배포
+~/k8s-team3/cluster-delete.sh   # 회수 (yes를 입력해야 시작)
+```
+
+| 스크립트 | 하는 일 |
+|---|---|
+| [cluster-deploy.sh](../cluster-deploy.sh) | `prepare.sh` → Kubespray `cluster.yml` → lb의 kubectl 접속 설정 교체 → `observability/deploy.sh` → 파드 대기 |
+| [cluster-delete.sh](../cluster-delete.sh) | 노드 8대 접속 확인 → `observability/delete.sh` → Kubespray `reset.yml` → 워커에 남은 데이터와 lb의 접속 설정 정리 → 삭제 확인 |
+
+- 배포가 중간에 실패하면 고친 뒤 `cluster-deploy.sh --again`으로 이어서 합니다. 회수는 그냥 다시 실행하면 됩니다.
+- 관제 도구를 이미 지웠거나 클러스터가 고장 나 접속이 안 돼도 회수할 수 있습니다. 단, 노드 8대에는 SSH로 접속되어야 합니다.
+- 회수 뒤에도 VM, lb의 HAProxy와 node-exporter, `api.team3` 이름은 남습니다.
+- `cluster-deploy.sh`는 항상 `api.team3` 방식으로 설치합니다. 아래 IP 방식으로 바꿀 때는 이 스크립트를 쓰지 않습니다.
+
+아래는 같은 일을 단계별로 나눠서 할 때의 순서입니다.
+
 ## 리허설 (api.team3 이름 방식)
 
 일정: 12/29 저녁에 하기로 이야기했습니다. 문제가 나오면 30일에 고칩니다.
