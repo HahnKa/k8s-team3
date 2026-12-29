@@ -200,27 +200,27 @@ curl -s http://192.168.0.236:30005/plugins
 |---|---|---|
 | 플러그인 설치 로그는 성공인데 `/plugins` 목록에 prometheus만 나옴 | Headlamp가 먼저 뜬 뒤에 플러그인이 받아짐. 플러그인 감시가 꺼져 있어(`Watch Plugins Changes: false`) 목록에 안 잡힌 것으로 **추측** | 실행 인자에 `-watch-plugins-changes`를 넣으니 목록에 나옴 |
 
-## 10. 보기 전용 계정 만들기 (2026-12-29 저녁)
+## 10. 모니터링 계정(보기 전용) 만들기 (2026-12-29 저녁)
 
-`headlamp-admin`은 cluster-admin이라 무엇이든 고칠 수 있습니다. 보기만 하는 사람에게 줄 계정 `headlamp-viewer`를 따로 만들었습니다. 파일은 `observability/5-headlamp/headlamp-viewer.yaml`이고, `deploy.sh`가 `5-headlamp/` 폴더를 통째로 적용하므로 재배포 때도 같이 생깁니다.
+`headlamp-admin`은 cluster-admin이라 무엇이든 고칠 수 있습니다. 보기만 하는 사람에게 줄 모니터링 계정 `headlamp-monitor`를 따로 만들었습니다. 파일은 `observability/5-headlamp/headlamp-monitor.yaml`이고, `deploy.sh`가 `5-headlamp/` 폴더를 통째로 적용하므로 재배포 때도 같이 생깁니다.
 
 | 계정 | 권한 | 쓰는 사람 |
 |---|---|---|
 | `headlamp-admin` | cluster-admin (전부 가능) | 배포·수정하는 사람 |
-| `headlamp-viewer` | 읽기 전용 | 보기만 하는 사람 |
+| `headlamp-monitor` | 읽기 전용 | 보기만 하는 사람 |
 
-`headlamp-viewer`의 권한은 두 가지를 묶은 것입니다.
+`headlamp-monitor`의 권한은 두 가지를 묶은 것입니다.
 
 - 쿠버네티스 기본 ClusterRole `view`: namespace 안 리소스(파드, 디플로이먼트, 서비스, 컨피그맵, 로그 등) 읽기. Secret은 못 봄
-- `headlamp-viewer-cluster`(새로 만듦): `view`에 없는 노드, PV, 스토리지클래스, 인그레스클래스, CRD, 메트릭을 읽기만(get, list, watch). 이것이 없으면 Headlamp 개요 화면에서 노드가 안 보임
+- `headlamp-monitor-cluster`(새로 만듦): `view`에 없는 노드, PV, 스토리지클래스, 인그레스클래스, CRD, 메트릭을 읽기만(get, list, watch). 이것이 없으면 Headlamp 개요 화면에서 노드가 안 보임
 
 ### 10-1. 만들기
 
 **서버: lb (192.168.0.232)**
 
 ```bash
-kubectl -n headlamp get sa                                   # 미리 확인: headlamp-viewer 없음
-kubectl apply -f observability/5-headlamp/headlamp-viewer.yaml
+kubectl -n headlamp get sa                                   # 미리 확인: headlamp-monitor 없음
+kubectl apply -f observability/5-headlamp/headlamp-monitor.yaml
 ```
 
 ### 10-2. 권한 확인
@@ -228,7 +228,7 @@ kubectl apply -f observability/5-headlamp/headlamp-viewer.yaml
 **서버: lb (192.168.0.232)**
 
 ```bash
-U=system:serviceaccount:headlamp:headlamp-viewer
+U=system:serviceaccount:headlamp:headlamp-monitor
 kubectl auth can-i get pods -A --as=$U                 # yes
 kubectl auth can-i list nodes --as=$U                  # yes
 kubectl auth can-i get pods/log -n app --as=$U         # yes
@@ -248,7 +248,7 @@ kubectl auth can-i delete namespaces --as=$U           # no
 **서버: lb (192.168.0.232)**
 
 ```bash
-kubectl -n headlamp create token headlamp-viewer --duration=24h
+kubectl -n headlamp create token headlamp-monitor --duration=24h
 # 출력: (보안상 생략)
 ```
 
