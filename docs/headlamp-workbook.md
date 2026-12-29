@@ -145,8 +145,65 @@ kubectl delete ns headlamp
 | 설치 직후 이벤트에 `Readiness probe failed ... 4466: connection refused` 1번 | 컨테이너가 뜨는 동안 한 번 실패한 것 | 그대로 둠. 바로 Ready가 됨 |
 | 처음 로그인에서 "인증 오류", 로그인 뒤 `Cluster main is not healthy: Unauthorized` 배너 | 토큰은 정상(API 서버 3대 직접 호출 모두 200). 같은 시각 Headlamp 로그에 API 서버 연결이 끊겼다 다시 붙는 `GOAWAY` 기록이 있어 일시적인 오류로 **추측** | 인증을 한 번 더 누르고, 배너의 "다시 시도"를 누르니 정상 |
 
+## 9. AI Assistant 플러그인 붙이기 (2026-12-29 저녁)
+
+클러스터를 다시 올린 뒤에는 Headlamp가 `observability/5-headlamp/headlamp.yaml`(deploy.sh가 적용)로 설치되므로, 그 파일에 플러그인을 넣었습니다.
+
+| 항목 | 값 |
+|---|---|
+| 플러그인 | Headlamp AI Assistant `0.5.0-alpha` (알파 단계) |
+| 받는 곳 | https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_ai_assistant |
+| AI | Anthropic Claude (Sonnet) |
+| AI 키 | (보안상 생략). 클러스터에 넣지 않음 |
+
+### 9-1. 바꾼 것 (`observability/5-headlamp/headlamp.yaml`)
+
+차트의 `pluginsManager`를 켰을 때 생기는 것을 그대로 옮겼습니다. master1에서 `helm template`으로 켠 것과 끈 것을 비교해 확인했습니다.
+
+- ConfigMap `headlamp-plugin-config`: 받을 플러그인 목록(`plugin.yml`)
+- Deployment에 `headlamp-plugin` 컨테이너 추가(`node:lts-alpine`): `pluginctl`로 플러그인을 받아 `/headlamp/plugins`에 넣음
+- 볼륨 `plugins-dir`, `plugin-config`, `headlamp-plugins-tmp` 추가
+- Headlamp 실행 인자에 `-watch-plugins-changes` 추가
+
+### 9-2. 적용과 확인
+
+**서버: lb (192.168.0.232)**
+
+```bash
+kubectl apply --dry-run=server -f observability/5-headlamp/headlamp.yaml   # 미리 확인
+kubectl apply -f observability/5-headlamp/headlamp.yaml
+kubectl -n headlamp rollout status deploy/headlamp
+kubectl -n headlamp get pods -o wide                                   # 2/2 Running
+kubectl -n headlamp logs deploy/headlamp -c headlamp-plugin --tail=5   # Plugin installed successfully
+```
+
+**내 PC에서**
+
+```bash
+curl -s http://192.168.0.236:30005/plugins
+# [{"path":"static-plugins/prometheus",...},{"path":"plugins/headlamp_ai_assistant",...}]
+```
+
+### 9-3. AI 키 넣기 (각자 브라우저에서)
+
+이 플러그인은 AI 키를 서버가 아니라 **브라우저에 저장**하고, 브라우저가 Anthropic으로 직접 요청을 보냅니다. 플러그인 README에 "Provider credentials ... are never declared as administrator-delivered settings"라고 적혀 있어 Secret으로 미리 넣을 수 없습니다. 그래서 접속하는 PC마다 한 번씩 넣어야 하고, 그 PC는 인터넷이 돼야 합니다.
+
+1. Headlamp에 로그인한다.
+2. 설정 → 플러그인 → AI Assistant 설정을 연다.
+3. 제공자 Anthropic, 모델은 Sonnet, API 키를 넣고 저장한다.
+
+> 같은 PC의 같은 브라우저를 쓰는 사람은 저장된 키를 그대로 쓰게 됩니다. 공용 PC에서는 끝나고 키를 지웁니다. API 사용량만큼 돈이 듭니다.
+
+### 9-4. 겪은 일
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| 플러그인 설치 로그는 성공인데 `/plugins` 목록에 prometheus만 나옴 | Headlamp가 먼저 뜬 뒤에 플러그인이 받아짐. 플러그인 감시가 꺼져 있어(`Watch Plugins Changes: false`) 목록에 안 잡힌 것으로 **추측** | 실행 인자에 `-watch-plugins-changes`를 넣으니 목록에 나옴 |
+
 ## 출처
 
 - Headlamp Helm 차트 저장소: https://kubernetes-sigs.github.io/headlamp/
 - Headlamp 클러스터 안 설치 문서: https://headlamp.dev/docs/latest/installation/in-cluster/
 - Kubernetes 블로그, Kubernetes Dashboard to Headlamp: https://kubernetes.io/blog/2026/07/13/kubernetes-dashboard-to-headlamp/
+- AI Assistant 플러그인 README: https://github.com/headlamp-k8s/plugins/tree/main/ai-assistant
+- Headlamp 차트 README (pluginsManager): https://github.com/kubernetes-sigs/headlamp/tree/main/charts/headlamp
