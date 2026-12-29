@@ -163,7 +163,8 @@ Grafana → Explore → Tempo → TraceQL에서 조회합니다.
 
 | 패널 | 종류 | 데이터 | 조회문 |
 |---|---|---|---|
-| 노드 | Stat | Prometheus | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
+| 노드 (응답) | Stat | Prometheus | `count(up{job="node-exporter"} == 1)` |
+| 노드 (Ready) | Stat | Prometheus | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
 | API 서버 | Stat | Prometheus | `count(up{job="apiserver"} == 1)` |
 | etcd 멤버 | Stat | Prometheus | `count(up{job="kube-etcd"} == 1)` |
 | 앱별 정상 파드 | Time series | Prometheus | `kube_deployment_status_replicas_available{namespace="app"}` |
