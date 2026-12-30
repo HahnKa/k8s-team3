@@ -185,9 +185,9 @@ tmux new -s deploy
 - 이미 클러스터가 떠 있으면 덮어 설치하지 않고 멈춥니다.
 - 중간에 실패하면 원인을 고친 뒤 `cluster-deploy.sh --again`으로 이어서 합니다.
 
-12/29에 `api.team3` 방식으로 처음부터 끝까지 성공했습니다. 클러스터 설치까지 12분 52초, 관제 도구와 앱까지 모두 14분 3초 걸렸습니다. 8대 모두 `failed=0`, `unreachable=0`이면 클러스터 설치가 성공한 것입니다.
+12/30에 최신 `main`으로 `api.team3` 방식 배포가 처음부터 끝까지 성공했습니다. 클러스터 설치까지 12분 52초, 관제 도구와 앱까지 모두 14분 22초 걸렸습니다. 8대 모두 `failed=0`, `unreachable=0`이면 클러스터 설치가 성공한 것입니다.
 
-실행 결과 (12/29, 중간 생략)
+실행 결과 (12/30, 중간 생략. 설치 시간은 `install.log`의 `0:12:51.845`를 반올림)
 
 ```text
 master1  : ok=652  changed=126  unreachable=0  failed=0  skipped=776  rescued=0  ignored=4
@@ -201,7 +201,7 @@ worker5  : ok=424  changed=68   unreachable=0  failed=0  skipped=471  rescued=0 
 클러스터 설치까지 12분 52초
 ...
 deployment.apps/tempo condition met
-배포 끝 (14분 3초)
+배포 끝 (14분 22초)
 ```
 
 ### 4-2. Kubespray만 직접 실행
@@ -231,18 +231,18 @@ kubectl get nodes -o wide
 kubectl get pods -A | grep -vE 'Running|Completed'     # 제목 줄만 나오면 정상
 ```
 
-실행 결과 (12/29)
+실행 결과 (12/30)
 
 ```text
 NAME      STATUS   ROLES           AGE     VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME
-master1   Ready    control-plane   5m43s   v1.36.4   192.168.0.233   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-master2   Ready    control-plane   5m26s   v1.36.4   192.168.0.234   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-master3   Ready    control-plane   5m16s   v1.36.4   192.168.0.235   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-worker1   Ready    <none>          4m59s   v1.36.4   192.168.0.236   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-worker2   Ready    <none>          4m59s   v1.36.4   192.168.0.237   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-worker3   Ready    <none>          4m59s   v1.36.4   192.168.0.238   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-worker4   Ready    <none>          4m59s   v1.36.4   192.168.0.231   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
-worker5   Ready    <none>          4m58s   v1.36.4   192.168.0.30    <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+master1   Ready    control-plane   7m52s   v1.36.4   192.168.0.233   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+master2   Ready    control-plane   7m33s   v1.36.4   192.168.0.234   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+master3   Ready    control-plane   7m23s   v1.36.4   192.168.0.235   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+worker1   Ready    <none>          7m5s    v1.36.4   192.168.0.236   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+worker2   Ready    <none>          7m5s    v1.36.4   192.168.0.237   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+worker3   Ready    <none>          7m4s    v1.36.4   192.168.0.238   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+worker4   Ready    <none>          7m5s    v1.36.4   192.168.0.231   <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
+worker5   Ready    <none>          7m5s    v1.36.4   192.168.0.30    <none>        Ubuntu 24.04.5 LTS   6.8.0-163-generic (amd64)   containerd://2.3.5
 ```
 
 lb는 쿠버네티스 노드가 아니라서 목록에 나오지 않습니다.
@@ -401,3 +401,5 @@ ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --tags local
 | 12/29 | 클러스터 설치까지 (`api.team3` 방식) | 12분 52초 | 8대 `failed=0` |
 | 12/29 | 전체 배포 (`cluster-deploy.sh`) | 14분 3초 | 성공 |
 | 12/30 | 전체 회수 (`cluster-delete.sh`, 관제·앱 포함) | 4분 51초 | 8대 모두 삭제됨 |
+| 12/30 | 클러스터 설치까지 (`api.team3` 방식) | 12분 52초 | 8대 `failed=0` |
+| 12/30 | 전체 배포 (`cluster-deploy.sh`) | 14분 22초 | 성공 |
