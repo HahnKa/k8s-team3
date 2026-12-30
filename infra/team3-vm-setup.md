@@ -229,7 +229,7 @@ done
 
 ### 8-2. 설치
 
-노드가 인터넷에 접속할 수 있어야 합니다. 이 저장소는 Private이므로 lb에서 `git clone`할 때 GitHub 토큰(비밀번호 자리에 입력)이 필요합니다. 토큰은 파일에 적지 마세요.
+노드가 인터넷에 접속할 수 있어야 합니다. 이 저장소는 공개 저장소라 lb에서 토큰 없이 `git clone`할 수 있습니다.
 
 ```bash
 sudo apt -y install git python3-venv

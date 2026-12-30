@@ -116,7 +116,7 @@ systemctl is-active haproxy; ss -lnt | grep 6443
 
 ### 3-3. Kubespray와 팀 저장소 받기
 
-팀 저장소는 Private이라 clone할 때 아이디에는 GitHub 아이디, 비밀번호에는 GitHub 토큰(저장소 읽기 권한)을 넣습니다. 저장소 초대를 먼저 받아야 합니다. 토큰은 파일에 적지 않습니다.
+팀 저장소는 공개 저장소라 토큰 없이 clone할 수 있습니다.
 
 `[lb]`
 
