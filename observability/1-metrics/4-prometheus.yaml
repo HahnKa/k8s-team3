@@ -29,6 +29,7 @@ rules:                             # 수집할 대상을 찾기 위한 조회 �
   - get
 - nonResourceURLs:
   - /metrics
+  - /metrics/slis
   verbs:
   - get
 ---
