@@ -278,3 +278,82 @@ history                                  # 내 셸 기록(시간 포함)
 ```powershell
 del C:\Users\hi\vmpw.txt     # 두 PC에서 비밀번호 파일 삭제
 ```
+
+- PC를 다시 켜도 VM은 자동으로 켜지지 않습니다. `VBoxManage startvm <이름> --type headless`로 켭니다.
+- Kubespray 전 상태로 되돌릴 때는 9절의 스냅샷 `base-before-kubespray`를 씁니다.
+
+---
+
+아래 13~16절은 구축 뒤에 보충한 내용입니다(2026-12-30). 명령 기록이 아니라, 이 VM 9대 위에 무엇이 올라갔는지 읽기 명령으로 조회한 값입니다.
+
+## 13. 이 VM 위에 올라간 것 (설계도)
+
+![3팀 인프라 · 제어 흐름도](../../docs/team3-infra-control-flow.png)
+
+원본: [docs/team3-infra-control-flow.drawio](../../docs/team3-infra-control-flow.drawio)
+
+- lb(PC2)는 클러스터 노드가 아닙니다(kubelet, containerd 없음, 인벤토리에도 없음). HAProxy, Kubespray, kubectl, kubectl-ai가 있습니다.
+- master 3대 중 2대(master1, master3)가 PC1에 있습니다. PC1이 꺼지면 etcd 과반(2대)이 깨집니다. PC2가 꺼지면 lb가 같이 꺼져 lb를 거치는 API 접속이 끊깁니다.
+- HAProxy 설치와 설정, MetalLB 설정은 Kubespray 담당(예찬)이 했습니다. 명령과 설정은 [Kubespray 워크북](../../kubespray/workbook.md)에 있고 여기서는 다시 적지 않습니다.
+
+## 14. 클러스터 실측 값 (12/30 14:58 ~ 15:10)
+
+개인 PC에서 SSH로 읽기 명령만 써서 조회했습니다. 12/29 저녁 실측과 전부 같았습니다.
+
+| 항목 | 값 | 확인한 곳 |
+|---|---|---|
+| 설치 도구 | Kubespray v2.32.0 (lb의 `~/kubespray`, inventory/team3-5w) | git describe |
+| 쿠버네티스 | v1.36.4, 노드 8개 Ready (control plane 3 + worker 5) | kubectl get nodes |
+| 컨테이너 런타임 | containerd 2.3.5 | get nodes -o wide |
+| 클러스터 이름 | cluster-team3.local | kubeadm-config |
+| API 주소 | api.team3:6443 (9대 모두 /etc/hosts에 192.168.0.232로 등록) | kubeadm-config, /etc/hosts |
+| lb의 HAProxy | 2.8.30, `*:6443` mode tcp, roundrobin, master 3대로 전달. keepalived 없음(lb 1대) | haproxy.cfg, systemctl |
+| kubelet 접속 | worker 5대는 `https://api.team3:6443`, master는 자기 IP:6443 | kubelet.conf의 server 줄 |
+| etcd | master 3대에 systemd 서비스. 2379, 2380, 메트릭 2381 | systemctl, ss |
+| control plane | kube-apiserver, controller-manager, scheduler가 static pod로 master 3대에 | manifests 폴더 |
+| CNI | Calico v3.31.7, VXLAN Always, IPIP Never, blockSize 26 | ippools |
+| Pod 대역 / Service 대역 | 10.233.64.0/18 / 10.233.0.0/18 | kubeadm-config |
+| kube-proxy | ipvs, strictARP true | configmap |
+| MetalLB | v0.13.9, Layer 2, 풀 primary = 192.168.0.230/32. controller 1개, speaker 8개 | get ipaddresspool, pods |
+| DNS | coredns 2개 + nodelocaldns(DaemonSet 8) + dns-autoscaler | get pods |
+| 스토리지 | StorageClass local-path(기본). PV 4개: prometheus 10Gi, loki 10Gi, tempo 5Gi, grafana 1Gi | get sc, pv |
+| Ingress, NetworkPolicy, StatefulSet | 없음 | kubectl get |
+| NFS 서버 | 없음 (9대 모두 nfs-server inactive, lb에 /etc/exports 없음). 계획 문서의 "lb에 NFS"는 쓰지 않음 | systemctl |
+| Harbor 이미지 | Harbor(.239)에서 받은 이미지를 쓰는 Pod 없음 | 이미지 목록 |
+
+밖에서 접속하는 주소입니다.
+
+| 서비스 | namespace | 타입 | 주소 |
+|---|---|---|---|
+| nginx | app | LoadBalancer | http://192.168.0.230 (NodePort 30080) |
+| prometheus | monitoring | NodePort | `<노드 IP>`:30003 |
+| grafana | monitoring | NodePort | `<노드 IP>`:30004 |
+| headlamp | headlamp | NodePort | `<노드 IP>`:30005 |
+
+- namespace는 11개였습니다: app, default, headlamp, kube-node-lease, kube-public, kube-system, local-path-storage, logging, metallb-system, monitoring, tracing.
+- Pod는 77개였고 전부 Running, Deployment의 Pod는 모두 worker에만 있었습니다.
+- 12/30 16시쯤 팀에서 클러스터를 회수했습니다(lb 화면의 `cluster-delete.sh` "회수 끝" 확인). 다시 배포하면 Pod가 놓이는 노드와 ClusterIP가 달라지므로, 위 표에는 재배포해도 바뀌지 않는 값만 넣었습니다.
+
+## 15. 계획 문서와 달라진 점
+
+계획 문서 [../team3-vm-setup.md](../team3-vm-setup.md)와 실제 구축이 다른 곳입니다.
+
+| 항목 | 계획 문서 | 실제 |
+|---|---|---|
+| 만드는 방식 | 템플릿 VM을 만들어 full clone | VirtualBox 무인 설치로 9대를 각각 새로 설치(5절). 복제가 아니라서 machine-id 재생성은 필요 없었고, 값이 겹치지 않는지만 확인(8절) |
+| DNS | 8.8.8.8 | 203.248.252.2, 164.124.101.2 |
+| lb의 NFS | lb에 NFS | NFS 서버 없음. 저장소는 local-path |
+| API 주소 | 192.168.0.232:6443 | 12/29 저녁 재배포부터 api.team3:6443 (가는 곳은 같은 lb) |
+
+## 16. 미확인
+
+- Harbor(192.168.0.239) 안쪽 상태. 접속하지 않았고 ping 응답만 확인했습니다.
+- 12/30 회수 뒤 다시 배포한 클러스터의 Pod 배치와 ClusterIP.
+- `/etc/etcd.env` 내용. root만 읽을 수 있어서 열지 않았습니다.
+- 두 PC의 CPU 코어 수.
+
+## 관련 문서
+
+- [팀 워크북 모음](../../docs/workbooks.md)
+- [Kubespray 배포와 회수](../../kubespray/workbook.md) (HAProxy, MetalLB 설정 포함)
+- [Headlamp 워크북](../../docs/headlamp-workbook.md), [kubectl-ai 워크북](../../docs/kubectl-ai-workbook.md)
