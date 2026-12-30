@@ -57,29 +57,9 @@ lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubesp
 
 ## 설계도
 
-![3팀 설계도](docs/team3-architecture-preview.png)
-
-원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (1페이지)
-
-### 네트워크 흐름도
-
-nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까지의 길입니다 (Calico VXLAN, kube-proxy IPVS).
-
-![3팀 네트워크 흐름도](docs/team3-network-flow-preview.png)
-
-원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (2페이지)
-
-네트워크 흐름을 아이콘으로 다시 그린 그림입니다 (예찬, 전체 설계도에 합칠 원본).
-
-![3팀 서비스 네트워크 흐름도](docs/team3-network-flow-icons.png)
-
-원본: [docs/team3-network-flow-icons.drawio](docs/team3-network-flow-icons.drawio)
-
 ### 인프라 · 제어 흐름도
 
-노드(기둥)와 namespace(띠) 위에 설치부터 사용자 요청까지의 흐름을 번호로 그린 그림입니다 (시영).
-⓪ Kubespray 설치(SSH) → ① kubectl → HAProxy → API 서버 → ② etcd 저장 → ③ Raft 복제 → ④ kubelet → API → ⑤ Pod 실행 → ⑥ 사용자 → VIP .230 → nginx → api1 → api2 → api3.
-Pod 위치는 12/30 15시 실측 기준이라 다시 배포하면 달라질 수 있습니다.
+설치(Kubespray)부터 API 요청, etcd 저장, Pod 실행, 사용자 요청까지를 번호로 그렸습니다 (시영). Pod 위치는 12/30 15시 실측 기준입니다.
 
 ![3팀 인프라 · 제어 흐름도](docs/team3-infra-control-flow.png)
 
@@ -87,8 +67,10 @@ Pod 위치는 12/30 15시 실측 기준이라 다시 배포하면 달라질 수 
 
 ### 모니터링 구조도
 
-메트릭은 Prometheus가 가져오고, 로그는 Alloy가, 트레이스는 테스트 앱이 보냅니다. Grafana 한 화면에서 모두 확인합니다.
+Prometheus가 메트릭을 가져오고, Alloy가 로그를, 테스트 앱이 트레이스를 보내며, Grafana에서 확인합니다. 자세한 설명은 [관제 workbook](observability/workbook.md)에 있습니다.
 
 ![3팀 모니터링 구조도](observability/monitoring-architecture.png)
 
-원본: [observability/monitoring-architecture.drawio](observability/monitoring-architecture.drawio), 자세한 설명: [관제 workbook](observability/workbook.md)
+원본: [observability/monitoring-architecture.drawio](observability/monitoring-architecture.drawio)
+
+초기 전체 설계도와 네트워크 흐름도는 [설계도 모음](docs/diagrams.md)에 있습니다.
