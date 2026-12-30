@@ -324,22 +324,24 @@ tmux 안에서 실행하고, 확인 질문에 yes를 입력해야 시작합니�
 4. worker 디스크에 남은 데이터와 lb의 예전 접속 설정을 정리합니다.
 5. 8대 모두 삭제됐는지 확인합니다.
 
-실행 결과 (12/29 18:28, 마지막 부분)
+실행 결과 (12/30 16:16, 마지막 부분)
 
 ```text
 == 5. 확인
 worker3 | CHANGED | rc=0 | (stdout) 삭제됨
 worker4 | CHANGED | rc=0 | (stdout) 삭제됨
-worker1 | CHANGED | rc=0 | (stdout) 삭제됨
 worker2 | CHANGED | rc=0 | (stdout) 삭제됨
 worker5 | CHANGED | rc=0 | (stdout) 삭제됨
+worker1 | CHANGED | rc=0 | (stdout) 삭제됨
 master2 | CHANGED | rc=0 | (stdout) 삭제됨
 master1 | CHANGED | rc=0 | (stdout) 삭제됨
 master3 | CHANGED | rc=0 | (stdout) 삭제됨
-회수 끝 (4분 14초)
+회수 끝 (4분 51초)
 ```
 
-4분 14초는 관제 도구와 앱을 먼저 지운 상태에서 잰 시간입니다. 관제 도구와 앱만 지우는 데는 따로 42초가 걸렸습니다.
+4분 51초는 배포된 상태에서 관제 도구와 앱 삭제까지 한 번에 잰 시간입니다.
+
+회수가 끝나면 클러스터가 없으므로 `kubectl get nodes`는 `localhost:8080 ... refused` 오류를 냅니다. 정상입니다.
 
 회수해도 VM, lb의 HAProxy와 node-exporter, `api.team3` 이름은 남습니다.
 
@@ -395,6 +397,7 @@ ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --tags local
 | 12/28 | etcd 포트 적용 | 8분 43초 | 8대 `failed=0` |
 | 12/28 | local-path만 적용 | 18.6초 | 8대 `failed=0` |
 | 12/29 | 관제 도구와 앱만 회수 | 42초 | 오류 없음 |
-| 12/29 | 클러스터 회수 (`cluster-delete.sh`) | 4분 14초 | 8대 모두 삭제됨 |
+| 12/29 | 클러스터 회수 (`cluster-delete.sh`, 관제·앱을 지운 뒤) | 4분 14초 | 8대 모두 삭제됨 |
 | 12/29 | 클러스터 설치까지 (`api.team3` 방식) | 12분 52초 | 8대 `failed=0` |
 | 12/29 | 전체 배포 (`cluster-deploy.sh`) | 14분 3초 | 성공 |
+| 12/30 | 전체 회수 (`cluster-delete.sh`, 관제·앱 포함) | 4분 51초 | 8대 모두 삭제됨 |
