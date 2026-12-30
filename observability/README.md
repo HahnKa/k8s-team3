@@ -3,6 +3,7 @@
 담당: 준영
 
 - [워크북](workbook.md): 단계별 명령, 결과, 캡처, 트러블슈팅, 시연 가이드
+- [모니터링 구조도](monitoring-architecture.png): draw.io 원본은 [monitoring-architecture.drawio](monitoring-architecture.drawio)
 - 한 번에 설치하기: `./deploy.sh`, 모두 지우기: `./delete.sh`
 - 테스트 앱이 외부 IP 192.168.0.230을 씁니다. 다른 LoadBalancer 서비스를 만들면 IP가 부족합니다.
 
