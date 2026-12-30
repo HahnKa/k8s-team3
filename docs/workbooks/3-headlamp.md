@@ -273,7 +273,7 @@ Headlamp 로그인 화면에 이 토큰을 넣으면 보기 전용으로 들어�
 
 - 브라우저가 Anthropic으로 직접 요청을 보내는 것은 플러그인 README와 9-3의 사용 기록으로만 알고 있고, 서버에서는 확인할 수 없습니다.
 - 12/30 16시쯤 클러스터를 회수했습니다. 다시 배포하면 Pod가 놓이는 노드는 달라질 수 있고, 설치는 `cluster-deploy.sh`가 다시 합니다. 브라우저에 저장한 AI 키는 클러스터와 상관없이 브라우저에 남습니다.
-- 전체 구성에서의 위치는 [인프라 · 제어 흐름도](../diagrams/team3-infra-control-flow.png)와 [VM 구축 기록 14절](0-vm-build.md)에 있습니다.
+- 전체 구성에서의 위치는 [인프라 · 제어 흐름도](../diagrams/team3-infra-control-flow.png)와 [VM 구축 기록 14절](../work-logs/2026-12-28-vm-build.md)에 있습니다.
 
 ## 12. AI를 Claude로 정한 이유
 
