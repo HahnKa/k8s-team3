@@ -1,6 +1,19 @@
 # 3팀 workbook: Kubespray 배포와 회수
 
-담당: 예찬 · 모든 명령은 lb VM(192.168.0.232)에서 kevin 계정으로 실행합니다.
+담당: 예찬 · 이 문서를 위에서부터 차례대로 따라 하면 준비된 VM에 클러스터를 배포하고 지우는 데까지 갑니다.
+
+## 0. 이 문서를 보는 법
+
+명령 위에 **어디에서 치는지** 적었습니다.
+
+| 표시 | 뜻 |
+| --- | --- |
+| `[윈도우]` | 윈도우 PC의 PowerShell |
+| `[lb]` | lb VM(192.168.0.232)에 kevin으로 접속한 화면. `[윈도우]`라고 적은 곳 말고는 전부 여기입니다 |
+
+"정상" 뒤에 적은 결과가 나오면 다음으로 넘어갑니다. **⚠ 확인 안 함**은 우리가 그 방법 그대로는 실행해 보지 않았다는 뜻입니다.
+
+순서: 시작 조건(2) → lb 준비(3) → 설정 파일(4) → 배포(5) → 확인(6) → 회수(7). 배포는 약 14분 걸립니다.
 
 ## 1. 구성
 
@@ -35,17 +48,49 @@
 | `cluster-delete.sh` | 관제 도구와 앱을 지우고 쿠버네티스까지 삭제 |
 | `kubespray/prepare.sh` | 설치 전 준비. `cluster-deploy.sh`가 맨 처음에 자동으로 실행 |
 
-## 2. 준비
+## 2. 시작하기 전에
 
-### 2-1. HAProxy
+VM 9대에 Ubuntu가 설치된 상태에서 시작합니다. VM을 만들고 설정한 명령은 [VM 구축 기록](../infra/vm-build-2026-12-28/README.md)에 있습니다.
 
-lb에 HAProxy를 설치하고 `/etc/haproxy/haproxy.cfg`를 아래처럼 씁니다. 클러스터 설치 전에는 master 3대가 DOWN으로 보이는 것이 정상입니다.
+- IP는 1장 표와 같고, lb는 192.168.0.232입니다.
+- 모든 VM에 kevin 계정이 있고, 비밀번호 없이 sudo가 됩니다.
+- swap과 ufw가 꺼져 있고, `net.ipv4.ip_forward=1`, 시간 동기화가 돼 있습니다.
+
+## 3. lb 준비
+
+여기부터는 모두 lb에서 합니다. 윈도우 PC에서 `ssh kevin@192.168.0.232`로 접속합니다.
+
+### 3-1. lb에서 노드 8대로 SSH 키 넣기
+
+Kubespray는 lb에서 노드에 비밀번호 없이 접속합니다.
+
+`[lb]`
 
 ```bash
-sudo apt -y install haproxy
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
+for ip in 192.168.0.{233,234,235,236,237,238,231} 192.168.0.30; do ssh-copy-id kevin@$ip; done
 ```
 
-```text
+노드마다 `yes`와 kevin 비밀번호를 입력합니다.
+
+```bash
+for ip in 192.168.0.{233,234,235,236,237,238,231} 192.168.0.30; do ssh -o BatchMode=yes kevin@$ip hostname; done
+```
+
+정상: 비밀번호를 묻지 않고 노드 이름 8개가 나옵니다.
+
+**⚠ 확인 안 함:** 키를 넣은 명령의 실행 기록은 남아 있지 않습니다. 3-3의 접속 확인(8대 SUCCESS)은 12/28에 확인했습니다. 개인 키(`~/.ssh/id_ed25519`)는 밖으로 복사하거나 저장소에 올리지 않습니다.
+
+### 3-2. HAProxy
+
+API 요청을 master 3대로 나눠 주는 프로그램입니다. 블록 전체를 한 번에 붙여 넣습니다.
+
+`[lb]`
+
+```bash
+sudo apt-get update
+sudo apt -y install haproxy
+sudo tee /etc/haproxy/haproxy.cfg >/dev/null <<'CFG'
 global
     log /dev/log local0
 defaults
@@ -62,15 +107,18 @@ listen k8s-api
     server master1 192.168.0.233:6443 check
     server master2 192.168.0.234:6443 check
     server master3 192.168.0.235:6443 check
-```
-
-```bash
+CFG
 sudo systemctl restart haproxy
+systemctl is-active haproxy; ss -lnt | grep 6443
 ```
 
-### 2-2. Kubespray와 팀 저장소 받기
+정상: `active`와 `:6443`의 `LISTEN` 줄. 클러스터를 설치하기 전이라 master 3대가 DOWN이라는 경고는 정상입니다.
 
-팀 저장소가 Private이라 clone할 때 GitHub 토큰이 필요합니다. 토큰은 파일에 적지 않습니다.
+### 3-3. Kubespray와 팀 저장소 받기
+
+팀 저장소는 Private이라 clone할 때 아이디에는 GitHub 아이디, 비밀번호에는 GitHub 토큰(저장소 읽기 권한)을 넣습니다. 저장소 초대를 먼저 받아야 합니다. 토큰은 파일에 적지 않습니다.
+
+`[lb]`
 
 ```bash
 sudo apt -y install git python3-venv
@@ -85,21 +133,25 @@ pip install -r requirements.txt
 cp -r inventory/sample inventory/team3-5w
 cp -r ~/k8s-team3/kubespray/team3-5w/. inventory/team3-5w/
 
-ansible -i inventory/team3-5w/inventory.ini all -m ping -b     # 8대 모두 SUCCESS
+ansible -i inventory/team3-5w/inventory.ini all -m ping -b
 ```
 
-### 2-3. 준비 스크립트 prepare.sh
+정상: 8대 모두 `SUCCESS`. `UNREACHABLE`이면 3-1을 다시 확인합니다. SSH를 다시 접속했으면 `source ~/kubespray-venv/bin/activate`를 다시 칩니다.
+
+### 3-4. 준비 스크립트 prepare.sh
+
+`[lb]`
 
 ```bash
 bash ~/k8s-team3/kubespray/prepare.sh
 ```
 
-1. 노드 8대와 lb의 `/etc/hosts`에 `192.168.0.232 api.team3`를 등록합니다. 첫 배포는 이 이름이 없어서 실패했습니다(7-1).
+1. 노드 8대와 lb의 `/etc/hosts`에 `192.168.0.232 api.team3`를 등록합니다. 첫 배포는 이 이름이 없어서 실패했습니다(8-1).
 2. Kubespray 설정 세 개를 맞춥니다: `apiserver_loadbalancer_domain_name`, `etcd_metrics_port`, `local_path_provisioner_enabled`.
 3. lb에 node-exporter를 설치합니다. lb는 클러스터 밖에 있어서 따로 설치합니다.
 4. 9대가 `api.team3`를 찾는지, HAProxy와 node-exporter가 떠 있는지 확인합니다.
 
-여러 번 실행해도 됩니다. 마지막에 "준비 끝"이 나오면 성공입니다.
+`cluster-deploy.sh`가 자동으로 실행하므로 따로 치지 않아도 됩니다. 여러 번 실행해도 됩니다. 마지막에 "준비 끝"이 나오면 성공입니다.
 
 실행 결과 (12/29 18:29, 마지막 부분)
 
@@ -118,9 +170,11 @@ active
 | `배포완료-1230` | 클러스터, 관제 도구, 앱이 모두 배포된 상태 |
 | `발표최종-1230` | 회수한 뒤 `prepare.sh`까지 실행한 상태 (클러스터 없음) |
 
-`발표최종-1230`에서 `cluster-deploy.sh`를 처음부터 실행해 14분 22초에 성공했습니다(4-1).
+`발표최종-1230`에서 `cluster-deploy.sh`를 처음부터 실행해 14분 22초에 성공했습니다(5-1).
 
-## 3. 설정 파일
+## 4. 설정 파일
+
+3-3에서 복사한 파일이라 그대로 두면 됩니다. IP가 다를 때만 `~/kubespray/inventory/team3-5w/` 아래에서 고칩니다. 아래는 주요 내용입니다.
 
 ### inventory.ini
 
@@ -183,9 +237,9 @@ metallb_config:
 local_path_provisioner_enabled: true
 ```
 
-## 4. 배포
+## 5. 배포
 
-### 4-1. 한 번에 배포 (cluster-deploy.sh)
+### 5-1. 한 번에 배포 (cluster-deploy.sh)
 
 10분 넘게 걸리므로, SSH가 끊겨도 계속 돌도록 tmux 안에서 실행합니다. tmux 화면이 열린 뒤 둘째 명령을 칩니다. 연결이 끊기면 `tmux attach -t deploy`로 돌아옵니다.
 
@@ -196,6 +250,8 @@ tmux new -s deploy
 ```bash
 ~/k8s-team3/cluster-deploy.sh
 ```
+
+정상: 마지막 줄이 `배포 끝 (N분 M초)`. 중간에 실패하면 원인을 고친 뒤 `~/k8s-team3/cluster-deploy.sh --again`.
 
 | 순서 | 하는 일 |
 | --- | --- |
@@ -225,7 +281,7 @@ deployment.apps/tempo condition met
 배포 끝 (14분 22초)
 ```
 
-### 4-2. Kubespray만 직접 실행
+### 5-2. Kubespray만 직접 실행
 
 12/28에는 스크립트 없이 아래 명령으로 배포했습니다.
 
@@ -236,16 +292,16 @@ time ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --flush
 
 IP 방식으로 11분 28초에 성공했습니다(8대 모두 `failed=0`).
 
-## 5. 확인
+## 6. 확인
 
-`cluster-deploy.sh`로 배포하면 kubectl 접속 설정까지 끝나 있습니다. 4-2처럼 직접 배포했을 때만 먼저 아래를 실행합니다.
+`cluster-deploy.sh`로 배포하면 kubectl 접속 설정까지 끝나 있습니다. 5-2처럼 직접 배포했을 때만 먼저 아래를 실행합니다.
 
 ```bash
 mkdir -p ~/.kube
 cp ~/kubespray/inventory/team3-5w/artifacts/admin.conf ~/.kube/config && chmod 600 ~/.kube/config
 ```
 
-### 5-1. 노드와 파드
+### 6-1. 노드와 파드
 
 ```bash
 kubectl get nodes -o wide
@@ -268,12 +324,14 @@ worker5   Ready    <none>          7m5s    v1.36.4   192.168.0.30    <none>     
 
 lb는 쿠버네티스 노드가 아니라서 목록에 나오지 않습니다.
 
-### 5-2. 저장소와 외부 IP
+### 6-2. 저장소와 외부 IP
 
 ```bash
 kubectl get storageclass
 kubectl get ipaddresspool -n metallb-system
 ```
+
+정상: `local-path (default)`와 `192.168.0.230/32`.
 
 실행 결과 (12/28)
 
@@ -285,7 +343,7 @@ NAME      AUTO ASSIGN   AVOID BUGGY IPS   ADDRESSES
 primary   true          false             ["192.168.0.230/32"]
 ```
 
-### 5-3. api.team3 이름으로 접속
+### 6-3. api.team3 이름으로 접속
 
 ```bash
 cd ~/kubespray && source ~/kubespray-venv/bin/activate
@@ -299,7 +357,20 @@ worker1 | CHANGED | rc=0 >>
 ok
 ```
 
-### 5-4. 서비스 배포와 외부 접속
+### 6-4. 브라우저에서 확인
+
+같은 공유기에 있는 PC의 브라우저로 접속합니다.
+
+| 주소 | 화면 |
+| --- | --- |
+| `http://192.168.0.230` | 테스트 앱 |
+| `http://192.168.0.236:30004` | Grafana |
+| `http://192.168.0.236:30003` | Prometheus |
+| `http://192.168.0.236:30005` | Headlamp. 토큰은 `[lb]`에서 `kubectl -n headlamp create token headlamp-admin --duration=24h` |
+
+토큰은 문서나 채팅에 붙여 넣지 않습니다. 화면에서 볼 내용은 [observability/workbook.md](../observability/workbook.md)에 있습니다.
+
+### 6-5. 서비스를 직접 배포해 보기 (선택)
 
 12/28에 Kubespray만 설치한 상태에서 nginx 3개를 띄워 확인했습니다.
 
@@ -331,7 +402,7 @@ kubectl delete svc web && kubectl delete deployment web
 
 외부 IP는 하나뿐입니다. `cluster-deploy.sh`로 배포하면 테스트 앱의 nginx가 이 IP를 쓰므로, web은 만들지 않고 `http://192.168.0.230`으로 바로 접속합니다.
 
-## 6. 회수 (cluster-delete.sh)
+## 7. 회수 (cluster-delete.sh)
 
 tmux 안에서 실행하고, 확인 질문에 yes를 입력해야 시작합니다. 저장된 데이터까지 지워지므로 되돌리려면 스냅샷이 필요합니다.
 
@@ -366,9 +437,11 @@ master3 | CHANGED | rc=0 | (stdout) 삭제됨
 
 회수해도 VM, lb의 HAProxy와 node-exporter, `api.team3` 이름은 남습니다.
 
-## 7. 오류와 해결
+VM까지 끄려면 `[윈도우]`에서 `.\VBoxManage.exe controlvm <VM이름> acpipowerbutton`을 씁니다. 스냅샷으로 되돌릴 때는 VM을 끈 뒤 `.\VBoxManage.exe snapshot <VM이름> restore <스냅샷이름>`을 9대 모두에 실행합니다(**⚠ 확인 안 함:** 되돌리기 명령의 실행 기록은 없습니다).
 
-### 7-1. api.team3를 찾지 못해 첫 배포 실패 (12/28)
+## 8. 오류와 해결
+
+### 8-1. api.team3를 찾지 못해 첫 배포 실패 (12/28)
 
 실행 결과 (12/28 20:22, 첫 배포, master만 표시)
 
@@ -388,7 +461,7 @@ real    17m49.431s
 | 증상 | 17분 49초 뒤 master1~3 실패 (join용 kubeadm 토큰 생성 단계) |
 | 원인 | 노드의 `/etc/hosts`에 `api.team3`가 없었음. Kubespray v2.32.0은 이 이름을 넣어 주지 않음 |
 | 12/28 해결 | `reset.yml`로 초기화하고, 이름 대신 IP(192.168.0.232:6443)로 다시 배포해 11분 28초에 성공 |
-| 그 뒤 | `prepare.sh`가 설치 전에 8대와 lb에 이름을 등록하고 확인하도록 바꿈 (2-3). 12/29에 이름 방식으로 배포 성공 |
+| 그 뒤 | `prepare.sh`가 설치 전에 8대와 lb에 이름을 등록하고 확인하도록 바꿈 (3-4). 12/29에 이름 방식으로 배포 성공 |
 
 다시 IP 방식으로 배포해야 할 때는 이름 줄을 지우고 아래처럼 직접 실행합니다. `cluster-deploy.sh`는 항상 이름 방식으로 설치하므로 쓰지 않습니다.
 
@@ -399,7 +472,7 @@ ansible-playbook -i inventory/team3-5w/inventory.ini -b reset.yml     # 확인 �
 ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --flush-cache 2>&1 | tee install.log
 ```
 
-### 7-2. 배포 뒤에 빠진 설정 추가 (12/28)
+### 8-2. 배포 뒤에 빠진 설정 추가 (12/28)
 
 etcd 상태 수집 포트(`etcd_metrics_port`)와 local-path 저장소(`local_path_provisioner_enabled`)를 배포한 뒤에 넣었습니다. etcd 설정은 `cluster.yml`을 다시 실행했고, local-path는 태그로 그 부분만 실행해 18.6초에 끝났습니다. 지금은 `prepare.sh`가 설치 전에 둘 다 넣습니다.
 
@@ -408,7 +481,7 @@ ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml
 ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --tags local-path-provisioner
 ```
 
-### 7-3. lb에서 git pull이 막힘 (12/30)
+### 8-3. lb에서 git pull이 막힘 (12/30)
 
 | 항목 | 내용 |
 | --- | --- |
@@ -425,7 +498,7 @@ git diff stash@{0} -- observability/1-metrics/     # 받은 것과 비교
 git stash drop        # 필요 없는 수정일 때만
 ```
 
-## 8. 걸린 시간
+## 9. 걸린 시간
 
 | 날짜 | 작업 | 시간 | 결과 |
 | --- | --- | --- | --- |
