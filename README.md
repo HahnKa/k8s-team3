@@ -4,10 +4,14 @@
 
 | 폴더 | 내용 | 담당 |
 |---|---|---|
-| [infra/](infra/team3-vm-setup.md) | IP 배치, VM 사양, 만드는 순서, 배포 명령 | 시영 |
-| [kubespray/](kubespray/) | 인벤토리, 설정 값, HAProxy 설정 | 예찬 |
+| [infra/](infra/team3-vm-setup.md) | IP 배치와 VM 사양 계획, VM 생성 스크립트와 실행 결과 | 시영 |
+| [kubespray/](kubespray/) | 인벤토리, 설정 값, HAProxy 설정, 준비 스크립트, 배포 순서 | 예찬 |
 | [observability/](observability/) | 관제 도구·테스트 앱·Headlamp의 YAML, 설치·삭제 스크립트, 대시보드 | 준영 |
-| [docs/](docs/) | 워크북, 작업 기록, 설계도, 캡처 이미지, 오류 해결 기록 | 함께 |
+| [docs/workbooks/](docs/workbooks.md) | 워크북 5개 | 함께 |
+| [docs/work-logs/](docs/work-logs/) | 날짜별 작업 기록 | 함께 |
+| [docs/diagrams/](docs/diagrams/README.md) | 설계도 그림과 drawio 원본 | 함께 |
+| [docs/images/](docs/images/) | 워크북 그림, 화면 캡처 | 함께 |
+| [docs/headlamp/](docs/headlamp/) | Helm으로 설치할 때 쓰는 파일 | 시영 |
 
 ## 처음 준비 (lb에서 한 번)
 
@@ -49,10 +53,8 @@ lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubesp
   - [관제(Observability)](docs/workbooks/2-observability.md) (준영)
   - [Headlamp](docs/workbooks/3-headlamp.md) (시영)
   - [kubectl-ai](docs/workbooks/4-kubectl-ai.md) (시영)
+- 작업 기록: [12/28](docs/work-logs/2026-12-28.md), [12/29](docs/work-logs/2026-12-29.md), [12/30](docs/work-logs/2026-12-30.md)
 - [배포 순서 (리허설, 발표 당일)](kubespray/deploy-guide.md)
-- [작업 기록 12/28](docs/work-logs/2026-12-28.md)
-- [작업 기록 12/29](docs/work-logs/2026-12-29.md)
-- [작업 기록 12/30](docs/work-logs/2026-12-30.md)
 - [오류 해결 기록](docs/troubleshooting.md)
 
 ## 설계도
