@@ -3,12 +3,13 @@ $ErrorActionPreference='Continue'
 $vb='C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
 $base='D:\team3'
 $nic='Realtek PCIe GbE Family Controller'
+# 메모리는 최종 구성 값 (worker3, worker4는 4096으로 만든 뒤 6144로 늘렸음)
 if($Pc -eq '1'){ $vms=@(
  @{n='master1';mem=4096;disk=40960}, @{n='master3';mem=4096;disk=40960},
  @{n='worker1';mem=6144;disk=51200}, @{n='worker2';mem=6144;disk=51200}) }
 else { $vms=@(
  @{n='lb';mem=2048;disk=51200}, @{n='master2';mem=4096;disk=40960},
- @{n='worker3';mem=4096;disk=51200}, @{n='worker4';mem=4096;disk=51200}) }
+ @{n='worker3';mem=6144;disk=51200}, @{n='worker4';mem=6144;disk=51200}) }
 $existing = & $vb list vms
 foreach($v in $vms){
   $n=$v.n
