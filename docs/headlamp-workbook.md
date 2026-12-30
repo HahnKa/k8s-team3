@@ -2,7 +2,7 @@
 
 클러스터를 웹 화면으로 보는 대시보드 Headlamp를 설치한 기록입니다. 실제로 친 명령을 순서대로 적었습니다. 시각은 한국 시간입니다.
 
-클러스터를 내렸다 다시 올린 뒤에는 [6. 다시 설치하기](#6-다시-설치하기)만 따라 하면 됩니다.
+지금은 `cluster-deploy.sh`가 `observability/5-headlamp/`의 YAML로 Headlamp를 함께 설치합니다(9절, 10절). 1~8절은 12/29 낮에 Helm으로 처음 설치한 기록이고, Helm으로 따로 설치할 때만 [6. 다시 설치하기](#6-다시-설치하기)를 따라 합니다. 12/30 상태는 [11절](#11-1230-실측-상태)에 있습니다.
 
 | 항목 | 값 |
 |---|---|
@@ -11,7 +11,8 @@
 | 접속 | `http://<노드 IP>:30005` (예: http://192.168.0.236:30005) |
 | 로그인 계정 | ServiceAccount `headlamp-admin` (cluster-admin) |
 | 설정 파일 | [headlamp/values.yaml](headlamp/values.yaml), [headlamp/headlamp-admin.yaml](headlamp/headlamp-admin.yaml), [headlamp/install.sh](headlamp/install.sh) |
-| AI 플러그인 | 넣지 않음 (보류) |
+| AI 플러그인 | AI Assistant 0.5.0-alpha (12/29 저녁에 넣음, 9절). 처음 설치 때는 넣지 않았음 |
+| 보기 전용 계정 | ServiceAccount `headlamp-monitor` (10절) |
 
 ## 1. 설치 전 상태 확인
 
@@ -257,6 +258,29 @@ kubectl -n headlamp create token headlamp-monitor --duration=24h
 ```
 
 Headlamp 로그인 화면에 이 토큰을 넣으면 보기 전용으로 들어갑니다. 화면에 수정·삭제 버튼이 보여도 누르면 권한 오류가 납니다(화면은 직접 확인하지 못했고, API가 403을 주는 것은 확인함).
+
+## 11. 12/30 실측 상태
+
+12/30 15시에 개인 PC에서 SSH로 읽기 명령만 써서 조회한 값입니다.
+
+| 항목 | 값 |
+|---|---|
+| Headlamp | v0.47.0, namespace `headlamp`, Deployment 1개 |
+| Pod | 컨테이너 2개(`headlamp`, `headlamp-plugin`), 그때는 worker4에 있었음 |
+| 플러그인 | ai-assistant 0.5.0-alpha (Pod 안 `/headlamp/plugins`에서 확인) |
+| 서비스 | NodePort 30005 (컨테이너 포트는 80으로 연결) |
+| 계정 | `headlamp-admin` = cluster-admin, `headlamp-monitor` = view + headlamp-monitor-cluster |
+
+- 브라우저가 Anthropic으로 직접 요청을 보내는 것은 플러그인 README와 9-3의 사용 기록으로만 알고 있고, 서버에서는 확인할 수 없습니다.
+- 12/30 16시쯤 클러스터를 회수했습니다. 다시 배포하면 Pod가 놓이는 노드는 달라질 수 있고, 설치는 `cluster-deploy.sh`가 다시 합니다. 브라우저에 저장한 AI 키는 클러스터와 상관없이 브라우저에 남습니다.
+- 전체 구성에서의 위치는 [인프라 · 제어 흐름도](team3-infra-control-flow.png)와 [VM 구축 기록 14절](../infra/vm-build-2026-12-28/README.md)에 있습니다.
+
+## 12. AI를 Claude로 정한 이유
+
+- Headlamp AI Assistant는 Anthropic을 제공자로 바로 고를 수 있습니다(9-3).
+- Gemini 무료 키는 12/29 AI Studio 화면에서 본 한도가 상위 모델 0회, Flash급 하루 20회라서 시연과 연습에 모자랐습니다. 이 한도는 그날 화면 기준이고 바뀔 수 있습니다.
+- lb의 kubectl-ai는 Gemini를 씁니다([kubectl-ai 워크북](kubectl-ai-workbook.md)). 두 도구가 서로 다른 키를 써서 한도를 나눠 쓰지 않습니다.
+- `claude-sonnet-5-5`는 플러그인 알파판에서 400 오류가 나서 `claude-sonnet-4-6`을 씁니다(9-3).
 
 ## 출처
 
