@@ -28,12 +28,19 @@
 
 ### 1) 프로젝트 개요
 
-3팀의 멀티 노드 쿠버네티스 클러스터에 메트릭, 로그, 트레이스 관제를 설치해, 구축과 배포가 정상인지 한 화면에서 확인하고 이상이 생기면 원인까지 찾을 수 있게 구성함. 2026년 12월 28일에 연습용 클러스터에서 설치와 확인 완료
+3팀의 멀티 노드 쿠버네티스 클러스터에 메트릭, 로그, 트레이스 관제를 설치해, 구축과 배포가 정상인지 한 화면에서 확인하고 이상이 생기면 원인까지 찾을 수 있게 구성함. 2026년 12월 28일에 연습용 클러스터에서 설치와 확인을 마쳤고, 12월 30일에 새로 배포한 팀 클러스터에서 마스터 중지까지 확인 완료
 
 - 환경 : 마스터 3대, 워커 5대, lb 1대. Kubernetes v1.36.4, Kubespray v2.32.0
-- 메트릭 흐름 : node-exporter, kube-state-metrics, etcd, API 서버, cAdvisor, lb → Prometheus가 15초마다 가져감 → Grafana
+- 메트릭 흐름 : node-exporter, kube-state-metrics, etcd, API 서버, cAdvisor, lb → Prometheus가 5초마다 가져감(cAdvisor와 lb는 15초) → Grafana
 - 로그 흐름 : 파드 로그, etcd 로그(journald) → Alloy가 읽어서 보냄 → Loki → Grafana
 - 트레이스 흐름 : Flask 앱(OpenTelemetry) → Tempo(4318) → Grafana
+
+![모니터링 구조도. Prometheus가 메트릭을 가져오고, Alloy와 테스트 앱이 로그와 트레이스를 보내고, Grafana가 세 곳을 조회](monitoring-architecture.png)
+
+그림 1-1. 모니터링 구조도 (draw.io 원본은 [monitoring-architecture.drawio](monitoring-architecture.drawio))
+
+<- 메트릭은 Prometheus가 가져오는 pull 방식, 로그와 트레이스는 보내 주는 push 방식\
+<- 그림에는 핵심만 넣음. cAdvisor, lb, Headlamp와 클러스터 안에서만 쓰는 서비스(Loki, Tempo, kube-state-metrics)는 생략
 
 ### 2) 서버 구성
 
@@ -81,7 +88,7 @@
 | --- | --- | --- | --- |
 | ① 배포 실패 | 없는 이미지 버전으로 배포 | 문제 파드 패널에 `ImagePullBackOff` | `rollout undo`로 이전 버전 복구 |
 | ② 앱 장애 | api3를 중지 | `/chain`이 500 오류, api2 로그에 연결 실패 | api3를 다시 실행 |
-| ③ 마스터 1대 중지 | etcd 리더인 마스터를 끔 | etcd 2 / 3, 리더 변경, 경보 발생 | 마스터를 켜고 3 / 3 확인 |
+| ③ 마스터 1대 중지 | etcd 리더인 마스터를 끔 | 노드 응답 7 / 8, API 서버와 etcd 2 / 3, 리더 변경, 경보 발생 | 마스터를 켜고 3 / 3 확인 |
 | ④ 회수와 재배포 | 관제를 모두 지움 | 파드가 없는 것을 확인 | `deploy.sh`로 다시 설치 |
 
 ### 5) 설치 방식과 파일 구성
@@ -95,6 +102,7 @@ k8s-observability/
 ├── 2-logs/      Loki, Alloy
 ├── 3-traces/    Tempo
 ├── 4-app/       nginx, api1, api2, api3
+├── 5-headlamp/  Headlamp (12월 29일에 팀원이 추가)
 ├── dashboard.json            클러스터 상태 화면
 ├── dashboard-resources.json  자원 사용량 화면
 ├── deploy.sh    배포 스크립트
@@ -218,22 +226,28 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: app
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: headlamp
 ```
 
 ```bash
-# 네임스페이스 4개 만들기
+# 네임스페이스 5개 만들기
 [kevin@lb k8s-observability]$ kubectl apply -f 0-namespace.yaml
 namespace/monitoring created
 namespace/logging created
 namespace/tracing created
 namespace/app created
+namespace/headlamp created
 
 # 만들어졌는지 확인
 [kevin@lb k8s-observability]$ kubectl get ns
 ```
 
-<- 성공 기준 : `monitoring`, `logging`, `tracing`, `app`이 Active\
-<- 업무별로 나누면 문제가 생긴 곳을 찾기 쉽고, 네임스페이스별로 자원 사용량을 따로 볼 수 있음
+<- 성공 기준 : `monitoring`, `logging`, `tracing`, `app`, `headlamp`가 Active\
+<- 업무별로 나누면 문제가 생긴 곳을 찾기 쉽고, 네임스페이스별로 자원 사용량을 따로 볼 수 있음. `headlamp`는 12월 29일에 팀원이 추가
 
 ## 3. 메트릭 (monitoring)
 
@@ -468,13 +482,14 @@ data:
   prometheus.yml: |
     global:
       scrape_interval: 15s
-      evaluation_interval: 15s
+      evaluation_interval: 5s      # 경보 조건은 5초마다 검사
     rule_files:
     - /etc/prometheus/alerts.yml
 
     scrape_configs:
     # 1) etcd: 파드가 아니라 마스터 VM에서 실행되므로 IP를 직접 적음
     - job_name: kube-etcd
+      scrape_interval: 5s
       static_configs:
       - targets:
         - "192.168.0.233:2381"
@@ -499,6 +514,7 @@ data:
 
     # 3) 노드: 쿠버네티스에 노드 목록을 물어봐서 자동으로 찾음
     - job_name: node-exporter
+      scrape_interval: 5s
       # 대상을 쿠버네티스에 물어봐서 찾음
       kubernetes_sd_configs:
       - role: node
@@ -516,6 +532,7 @@ data:
 
     # 4) 쿠버네티스 오브젝트 상태
     - job_name: kube-state-metrics
+      scrape_interval: 5s
       # kube-state-metrics가 붙인 라벨을 그대로 사용
       honor_labels: true
       static_configs:
@@ -524,6 +541,7 @@ data:
 
     # 5) API 서버: 마스터 3대를 자동으로 찾음
     - job_name: apiserver
+      scrape_interval: 5s
       scheme: https
       metrics_path: /metrics/slis   # 상태만 주는 가벼운 주소. /metrics는 etcd 1대가 꺼지면 답이 늦어짐
       tls_config:
@@ -567,16 +585,25 @@ data:
     groups:
     - name: team3
       rules:
+      # 빠른 신호: node-exporter가 10초 넘게 응답하지 않음 (노드는 멀쩡할 수도 있음)
+      - alert: 노드응답없음
+        expr: up{job="node-exporter"} == 0
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.node }}의 node-exporter가 응답하지 않습니다"
+      # 확정: 쿠버네티스가 약 40초 기다린 뒤 NotReady로 판정
       - alert: 노드꺼짐
         expr: kube_node_status_condition{condition="Ready",status="true"} == 0
-        for: 30s
+        for: 5s
         labels:
           severity: critical
         annotations:
           summary: "{{ $labels.node }} 노드가 Ready가 아닙니다"
       - alert: etcd멤버감소
         expr: (count(up{job="kube-etcd"} == 1) or vector(0)) < 3
-        for: 30s
+        for: 10s
         labels:
           severity: critical
         annotations:
@@ -591,14 +618,20 @@ data:
 ```
 
 <- etcd와 lb는 파드가 아니라서 IP를 직접 적고, 나머지는 쿠버네티스에 물어봐서 자동으로 찾음\
+<- `scrape_interval: 5s` : 상태가 바뀐 것을 빨리 보려고 네 곳만 5초로 정함. 적지 않은 `cadvisor`와 `lb`는 위의 기본값 15초\
+<- `metrics_path: /metrics/slis` : API 서버가 정상인지만 바로 답하는 주소. 이 주소를 쓰는 이유는 7장 2)의 (5)\
 <- `keep` : 화면과 경보에 쓰는 지표만 남기고 나머지는 저장하지 않음\
 <- `insecure_skip_verify` : kubelet이 노드마다 자체 서명 인증서를 써서 검사를 건너뜀 (실습 환경이라 허용한 절충)
 
 | 경보 | 조건 | 지속 시간 | 심각도 |
 | --- | --- | --- | --- |
-| 노드꺼짐 | 노드가 Ready가 아님 | 30초 | critical |
-| etcd멤버감소 | 응답하는 etcd가 3개보다 적음 | 30초 | critical |
+| 노드응답없음 | node-exporter가 응답하지 않음 | 10초 | warning |
+| 노드꺼짐 | 노드가 Ready가 아님 | 5초 | critical |
+| etcd멤버감소 | 응답하는 etcd가 3개보다 적음 | 10초 | critical |
 | 디스크부족 | 남은 디스크가 15%보다 적음 | 5분 | warning |
+
+<- 노드 경보를 두 단계로 나눔. 노드응답없음은 빨리 알리는 주의, 노드꺼짐은 쿠버네티스가 확정한 심각\
+<- node-exporter 파드만 잠깐 멈춰도 노드응답없음은 울릴 수 있어서, 두 경보를 함께 보고 판단
 
 #### -B. 적용
 
@@ -2112,7 +2145,8 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 
 | 패널 | 확인하는 것 | 조회문 |
 | --- | --- | --- |
-| 노드 | Ready인 노드 8대 | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
+| 노드 (응답) | node-exporter가 응답하는 노드 8대. 빨리 바뀜 | `count(up{job="node-exporter"} == 1) or vector(0)` |
+| 노드 (Ready) | 쿠버네티스가 Ready로 판정한 노드 8대 | `sum(kube_node_status_condition{condition="Ready",status="true"})` |
 | API 서버 | 응답하는 API 서버 3대 | `count(up{job="apiserver"} == 1) or vector(0)` |
 | etcd 멤버 | 응답하는 etcd 3개 | `count(up{job="kube-etcd"} == 1) or vector(0)` |
 | 앱 버전별 정상 파드 | 배포가 진행되는지 | `kube_pod_container_info`와 `kube_pod_status_ready`를 묶어 이미지 버전별로 합계 |
@@ -2122,11 +2156,14 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 | 로그 | 앱 로그와 etcd 경고 | `{namespace="app", app=~"api.*"}`, `{app="etcd"}` |
 | 트레이스 | 최근 `/chain` 요청 | `{resource.service.name="api1" && name="GET /chain"} with (most_recent=true)` |
 
-![클러스터 상태 대시보드. 노드 8/8, API 서버 3/3, etcd 3/3](images/fig-6-1.png)
+![클러스터 상태 대시보드. 노드 응답 8/8, Ready 8/8, API 서버 3/3, etcd 3/3](images/fig-6-1.png)
 
-그림 6-1. 클러스터 상태 화면
+그림 6-1. 클러스터 상태 화면 (12월 30일 14시 24분. master3을 껐다 켠 뒤라 리더가 master3에서 master1로 바뀐 기록이 보임)
 
-<- 성공 기준 : 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3, 문제 파드 없음\
+<- 성공 기준 : 노드 응답과 Ready 모두 8 / 8, API 서버 3 / 3, etcd 3 / 3, 문제 파드 없음\
+<- 쿠버네티스는 노드의 답이 없어도 40초를 기다린 뒤 NotReady로 판정. 그래서 먼저 바뀌는 응답을 Ready 옆에 함께 둠\
+<- 응답만 줄면 node-exporter만 멈춘 것일 수 있고, 둘 다 줄면 노드가 꺼진 것\
+<- 화면은 5초마다 새로고침됨\
 <- 로그와 트레이스는 `trace_id`로 이어짐. 로그에서 `WARN api3 느린 작업 1초`를 찾고 같은 `trace_id`의 트레이스를 열면 느린 구간이 api3라는 것까지 확인됨
 
 ### 3) 자원 사용량 화면
@@ -2159,21 +2196,22 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 
 그림 6-2. 자원 사용량 화면
 
-- 12월 28일 23시 32분 화면에서 읽은 값
+- 12월 30일 14시 24분 화면에서 읽은 값 (`load.sh`로 요청을 보내는 중)
 
 | 항목 | 값 | 의미 |
 | --- | --- | --- |
-| 관제 도구의 메모리 | 약 1.1GB (monitoring 521MiB, logging 530MiB, tracing 63MiB) | 노드 8대 메모리 합계 42GB의 3% 미만 |
-| 관제 도구의 CPU | 약 0.11코어 | 전체 16코어의 1% 미만 |
+| 관제 도구의 메모리 | 약 1.9GB (logging 1.2GiB, monitoring 634MiB, tracing 62MiB) | 노드 8대 메모리 합계 42GB의 5% 미만 |
+| 관제 도구의 CPU | 약 0.14코어 | 전체 16코어의 1% 미만 |
 | worker의 CPU 예약 | 30\~44% | 서비스를 더 배포할 여유 있음 |
-| worker의 메모리 예약 | 12\~27% | 서비스를 더 배포할 여유 있음 |
+| worker의 메모리 예약 | 12\~18% | 서비스를 더 배포할 여유 있음 |
+| Alloy의 메모리 | 한도(384Mi)의 73\~76% (높은 순 3개) | 한도를 넘으면 다시 시작되므로 계속 지켜봄 |
 
 ### 4) 경보 확인
 
 1. 브라우저에서 `http://192.168.0.236:30003`에 접속해 위쪽 메뉴 Alerts 선택
-2. 노드꺼짐, etcd멤버감소, 디스크부족 규칙 3개가 보이는지 확인
+2. 노드응답없음, 노드꺼짐, etcd멤버감소, 디스크부족 규칙 4개가 보이는지 확인
 
-<- 성공 기준 : 평소에는 3개 모두 Inactive\
+<- 성공 기준 : 평소에는 4개 모두 Inactive\
 <- 조건이 맞으면 Pending, 지속 시간을 넘기면 Firing으로 바뀜\
 <- 지금은 Prometheus 화면에서만 확인. Slack 같은 외부 알림은 연결하지 않음
 
@@ -2190,6 +2228,8 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 | 테스트 앱의 첫 요청 10건 실패 | 이미지를 받는 중이라 파드가 준비되지 않았음 | 약 6초 뒤부터 정상 응답 |
 | 테스트 앱이 외부 IP `.230`을 가져가는 설정 | 외부 IP가 하나인데 nginx 배포 시연도 사용함 | 처음에는 `NodePort`로 열었고, 팀에서 외부 IP를 쓰기로 정한 뒤 `LoadBalancer`로 변경 |
 | 대시보드의 etcd 리더 패널이 `-∞+`로 표시됨 | 색상 방식이 임계값 기준이라 값 대신 구간 이름이 나옴 | 색상 방식을 바꿔 리더, 팔로워로 표시 |
+| 마스터를 꺼도 노드 숫자가 40초 넘게 그대로임 | 쿠버네티스가 노드의 답을 40초 기다린 뒤 NotReady로 판정함 | 수집 간격을 5초로 줄이고, 먼저 바뀌는 응답 숫자를 Ready 옆에 추가 |
+| 마스터 1대를 끄면 API 서버가 1 / 3과 2 / 3을 오감 | 살아 있는 API 서버가 꺼진 etcd를 기다리느라 늦게 답함 | etcd에 묻지 않는 `/metrics/slis`로 주소 변경 |
 
 ### 2) 자세한 기록
 
@@ -2258,6 +2298,20 @@ etcd_server_leader_changes_seen_total
 
 그림 7-3. etcd 리더 패널을 고치기 전 화면
 
+#### (5) 마스터 1대를 껐는데 API 서버 숫자가 1 / 3과 2 / 3을 오감 (시연 연습에서 발견)
+
+- 증상 : 12월 30일 오전에 master2만 껐는데, 살아 있는 master1과 master3의 API 서버도 번갈아 응답 없음으로 나옴
+- 확인 : Prometheus의 Target health에서 master1은 5.002초 만에 `context deadline exceeded`(시간 초과), master3은 0.119초 만에 정상 응답. 꺼진 master2는 `no route to host`로 오류가 다름
+- 원인 : API 서버는 `/metrics`에 답할 때마다 etcd 3개 중 하나를 무작위로 골라 용량을 물어봄. 꺼진 etcd가 걸리면 연결을 최대 20초 기다리는데, Prometheus는 5초가 지나면 응답 없음으로 셈
+- 해결 : 상태만 바로 답하는 `/metrics/slis`로 주소를 바꾸고, `4-prometheus.yaml`의 조회 권한에 이 주소를 추가함
+- 결과 : 시험 환경에서 수집 성공률이 70%에서 100%로 바뀜. 같은 날 오후 master3을 껐을 때는 2 / 3에서 바뀌지 않음
+
+![Prometheus Target health 화면. master1의 API 서버는 시간 초과, master3은 정상](images/fig-7-4.png)
+
+그림 7-4. 고치기 전 API 서버 수집 상태 (꺼진 것은 master2)
+
+<- 관제 화면의 숫자가 이상하면 대상이 정말 꺼진 것인지, 관제가 답을 못 받은 것인지 Target health의 오류로 구분
+
 ## 8. 검증 결과 및 운영 수칙
 
 ### 1) 검증 결과
@@ -2265,14 +2319,15 @@ etcd_server_leader_changes_seen_total
 | 항목 | 확인 방법 | 결과 |
 | --- | --- | --- |
 | 노드 | `kubectl get nodes` | 8대 모두 Ready |
-| etcd 지표 | `curl`로 2381 조회 | 3대 모두 응답, 리더는 master1 |
+| etcd 지표 | `curl`로 2381 조회 | 3대 모두 응답 |
 | 수집 대상 | Prometheus Target health | 16개 모두 UP |
 | 로그 | Explore → Loki | 파드 로그와 etcd 로그 조회됨 |
 | 테스트 앱 | `load.sh` | `/`와 `/chain` 정상 응답 |
 | 외부 IP와 로드밸런싱 | Service와 nginx 로그 조회 | 192.168.0.230 할당, nginx 파드 2개로 나뉘어 들어감 |
 | 트레이스 | Explore → Tempo | 1.03초 걸린 `/chain` 요청에서 api3가 1초 사용 |
 | 대시보드 | 두 화면 | 모든 패널에 값 표시 |
-| 시나리오 ①\~④ | 9장 | 아직 실행하지 않음. 9장 3) 표에 기록 |
+| 시나리오 ③ | 9장 | 12월 30일에 리더 마스터를 2회 중지. 두 번 모두 리더 변경 확인 |
+| 시나리오 ①, ②, ④ | 9장 | 9장 3) 표에 기록 |
 
 ### 2) 운영 수칙
 
@@ -2288,7 +2343,7 @@ etcd_server_leader_changes_seen_total
 ### 1) 시연 전 준비
 
 - Grafana의 클러스터 상태 화면과 Prometheus의 Alerts 화면을 미리 열어 둠
-- 대시보드가 노드 8 / 8, API 서버 3 / 3, etcd 3 / 3인지 확인
+- 대시보드가 노드 응답과 Ready 8 / 8, API 서버 3 / 3, etcd 3 / 3인지 확인
 - lb 창을 2개 열어 하나에는 요청을 계속 보내 둠
 
 ```bash
@@ -2357,7 +2412,7 @@ etcd_server_leader_changes_seen_total
 #### ③ 마스터 1대 중지
 
 - 상황 : etcd 리더인 마스터 VM 1대를 끔
-- 감지 : 대시보드의 etcd 2 / 3, Prometheus의 etcd멤버감소 경보
+- 감지 : 대시보드의 노드 응답 7 / 8, API 서버와 etcd 2 / 3, Prometheus의 노드응답없음과 etcd멤버감소 경보. 약 40초 뒤 Ready 7 / 8과 노드꺼짐 경보
 - 원인분석 : etcd 리더 패널에서 리더가 다른 마스터로 바뀐 시각 확인
 - 조치 : 마스터를 다시 켜고 3 / 3으로 돌아오는지 확인
 
@@ -2373,12 +2428,13 @@ etcd_server_leader_changes_seen_total
 
 <- 반드시 팀에 먼저 알린 뒤 1대만 중지\
 <- 성공 기준 : 리더가 다른 마스터로 바뀌고, `kubectl`과 테스트 앱이 계속 동작\
-<- 경보는 조건이 30초 이어진 뒤 Firing으로 바뀜
+<- VirtualBox에서 끌 때 "현재 스냅샷 복원"은 체크하지 않음. 체크하면 VM이 스냅샷을 찍은 때로 돌아감\
+<- 경보는 조건이 정해진 시간(노드꺼짐 5초, 노드응답없음과 etcd멤버감소 10초) 이어진 뒤 Firing으로 바뀜
 
 #### ④ 회수와 재배포
 
 - 상황 : 관제와 테스트 앱을 모두 지우고 다시 설치
-- 스크립트는 앞에서 손으로 실행한 `kubectl` 명령을 순서대로 모으고, 대시보드 자동 등록을 추가한 것
+- 스크립트는 앞에서 손으로 실행한 `kubectl` 명령을 순서대로 모으고, 대시보드 자동 등록과 Headlamp 설치를 추가한 것
 
 `deploy.sh`
 
@@ -2445,15 +2501,35 @@ kubectl delete namespace monitoring logging tracing app headlamp --ignore-not-fo
 
 ### 3) 시연 결과 기록
 
-- 네 가지 시나리오는 팀 클러스터에서 아직 실행하지 않음. 실행한 뒤 결과와 캡처를 채울 것
+- ③은 12월 30일에 두 번 실행함. ①과 ②는 아직 실행하지 않아 비워 둠
 
 | 시나리오 | 기대 결과 | 실제 결과 |
 | --- | --- | --- |
 | ① 배포 실패 | 문제 파드에 `ImagePullBackOff`, 기존 api1 3개는 그대로 응답 |  |
 | ① 롤백 | 문제 파드가 사라짐 |  |
 | ② api3 중지 | `/chain`이 500 오류, api2 로그에 api3 연결 실패 |  |
-| ③ 마스터 1대 중지 | 리더 변경, etcd 2 / 3, 경보 발생 |  |
-| ④ 회수와 재배포 | 모든 파드가 Running이 될 때까지 걸린 시간 |  |
+| ③ 마스터 1대 중지 | 노드 응답과 Ready 7 / 8, API 서버와 etcd 2 / 3, 리더 변경 | 두 번 모두 기대한 대로 바뀌고, 마스터를 켜자 팔로워로 돌아옴. 아래 표 참고 |
+| ④ 회수와 재배포 | 모든 파드가 Running이 될 때까지 걸린 시간 | 12월 29일에 클러스터까지 지우고 `cluster-deploy.sh`로 다시 설치. 회수 4분 14초, 배포 14분 3초 |
+
+- ③의 결과. 시각은 그래프에서 읽은 값이라 몇 초의 오차가 있음
+
+| 항목 | 1회 (master2 중지) | 2회 (master3 중지) |
+| --- | --- | --- |
+| 노드 응답 7 / 8 | 09시 16분 45\~52초 | 14시 18분 01초 화면에서 확인 |
+| 새 리더 | master3 (09시 17분 03\~10초) | master1 (14시 17분 15초쯤) |
+| Ready 7 / 8 | 09시 17분 27\~34초 | 14시 18분 01\~18초 |
+| API 서버 | 1 / 3과 2 / 3을 오감 (7장 2)의 (5)) | 2 / 3 그대로 유지 |
+| 마스터를 켠 뒤 | 팔로워로 복귀, Ready 09시 26분 26\~33초 | 팔로워로 복귀 (14시 21분쯤) |
+
+<- 1회에서 Ready는 응답보다 약 42초 늦게 바뀜. 쿠버네티스가 노드의 답을 40초 기다리는 것과 맞음
+
+![master3을 끈 직후 대시보드. 응답은 7/8, Ready는 아직 8/8](images/fig-9-1.png)
+
+그림 9-1. 2회, 14시 18분 01초. 응답만 7 / 8로 바뀌고 Ready는 아직 8 / 8
+
+![약 17초 뒤 대시보드. 응답과 Ready 모두 7/8, 리더는 master1](images/fig-9-2.png)
+
+그림 9-2. 2회, 14시 18분 18초. Ready도 7 / 8로 바뀌고 리더는 master1
 
 ### 4) 시연 후 정리
 
