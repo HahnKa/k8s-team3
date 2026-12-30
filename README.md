@@ -44,3 +44,11 @@ nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까�
 ![3팀 네트워크 흐름도](docs/team3-network-flow-preview.png)
 
 원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (2페이지)
+
+### 모니터링 구조도
+
+메트릭은 Prometheus가 가져오고, 로그는 Alloy가, 트레이스는 테스트 앱이 보냅니다. Grafana 한 화면에서 모두 확인합니다.
+
+![3팀 모니터링 구조도](observability/monitoring-architecture.png)
+
+원본: [observability/monitoring-architecture.drawio](observability/monitoring-architecture.drawio), 자세한 설명: [관제 workbook](observability/workbook.md)
