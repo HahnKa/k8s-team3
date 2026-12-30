@@ -525,6 +525,7 @@ data:
     # 5) API 서버: 마스터 3대를 자동으로 찾음
     - job_name: apiserver
       scheme: https
+      metrics_path: /metrics/slis   # 상태만 주는 가벼운 주소. /metrics는 etcd 1대가 꺼지면 답이 늦어짐
       tls_config:
         ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
       authorization:
@@ -539,11 +540,6 @@ data:
       - source_labels:
         - __meta_kubernetes_service_name
         regex: kubernetes
-        action: keep
-      metric_relabel_configs:      # 살아 있는지만 보면 되므로 양이 많은 지표는 버림
-      - source_labels:
-        - __name__
-        regex: "apiserver_request_total|process_.+"
         action: keep
 
     # 6) 컨테이너별 CPU, 메모리, 네트워크 (kubelet 안의 cAdvisor)
@@ -652,6 +648,7 @@ rules:                             # 수집할 대상을 찾기 위한 조회 �
   - get
 - nonResourceURLs:
   - /metrics
+  - /metrics/slis
   verbs:
   - get
 ---
