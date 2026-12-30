@@ -29,6 +29,7 @@ lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubesp
 - [배포 순서 (리허설, 발표 당일)](kubespray/deploy-guide.md)
 - [작업 기록 12/28](docs/work-log-2026-12-28.md)
 - [작업 기록 12/29](docs/work-log-2026-12-29.md)
+- [작업 기록 12/30](docs/work-log-2026-12-30.md)
 - [오류 해결 기록](docs/troubleshooting.md)
 
 ## 설계도
@@ -44,6 +45,12 @@ nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까�
 ![3팀 네트워크 흐름도](docs/team3-network-flow-preview.png)
 
 원본: [docs/team3-architecture-with-network.drawio](docs/team3-architecture-with-network.drawio) (2페이지)
+
+네트워크 흐름을 아이콘으로 다시 그린 그림입니다 (예찬, 전체 설계도에 합칠 원본).
+
+![3팀 서비스 네트워크 흐름도](docs/team3-network-flow-icons.png)
+
+원본: [docs/team3-network-flow-icons.drawio](docs/team3-network-flow-icons.drawio)
 
 ### 모니터링 구조도
 

@@ -9,11 +9,23 @@
 | VM | 9대 (lb 1, master 3, worker 5). 쿠버네티스 노드는 8대 |
 | etcd | master 3대에 함께 설치 (internal, stacked) |
 | 버전 | Kubespray v2.32.0, Kubernetes v1.36.4, containerd 2.3.5, Ubuntu 24.04 |
+| 가상화 | VirtualBox 7.2.22 |
 | Pod 네트워크 | Calico (VXLAN) |
 | API 접속 주소 | `api.team3:6443` (lb의 HAProxy, 192.168.0.232) |
 | master | 192.168.0.233, .234, .235 |
 | worker | 192.168.0.236, .237, .238, .231, .30 |
 | 서비스 외부 IP | 192.168.0.230 (MetalLB) |
+
+쿠버네티스 쪽 버전은 팀 설정에 따로 고정하지 않고 Kubespray v2.32.0의 기본값을 씁니다. v2.32.0은 12/30 태그 목록 기준 최신입니다.
+
+12/30에 클러스터에서 확인한 버전
+
+| 구분 | 버전 |
+| --- | --- |
+| 클러스터 | etcd 3.6.14, CoreDNS v1.14.2, Calico v3.31.7, MetalLB v0.13.9, metrics-server v0.9.0, local-path-provisioner v0.0.37 |
+| 관제 | Prometheus v3.17.0, Grafana 13.4.1, Loki 3.7.11, Tempo 3.1.2, Alloy v1.23.0, node-exporter v1.13.1, kube-state-metrics v2.21.0, Headlamp v0.47.0 |
+| 앱 | api1~3 1.0, nginx 1.31.1-alpine |
+| lb | HAProxy 2.8.30, kubectl-ai 0.0.31 |
 
 배포와 회수는 스크립트 2개로 합니다.
 
@@ -97,7 +109,16 @@ active
 준비 끝
 ```
 
-이 상태에서 9대를 모두 끄고 "발표시작" 스냅샷을 찍었습니다. 발표 직전에 되돌릴 지점입니다.
+12/29에는 이 상태에서 9대를 모두 끄고 `발표시작` 스냅샷을 찍었습니다.
+
+12/30에 찍은 스냅샷은 아래 둘입니다. 발표 직전에 되돌릴 지점은 `발표최종-1230`입니다.
+
+| 스냅샷 | 상태 |
+| --- | --- |
+| `배포완료-1230` | 클러스터, 관제 도구, 앱이 모두 배포된 상태 |
+| `발표최종-1230` | 회수한 뒤 `prepare.sh`까지 실행한 상태 (클러스터 없음) |
+
+`발표최종-1230`에서 `cluster-deploy.sh`를 처음부터 실행해 14분 22초에 성공했습니다(4-1).
 
 ## 3. 설정 파일
 
@@ -385,6 +406,23 @@ etcd 상태 수집 포트(`etcd_metrics_port`)와 local-path 저장소(`local_pa
 ```bash
 ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml
 ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --tags local-path-provisioner
+```
+
+### 7-3. lb에서 git pull이 막힘 (12/30)
+
+| 항목 | 내용 |
+| --- | --- |
+| 증상 | PR 20을 받으려고 `git pull`을 했는데, lb에서 고친 파일이 있어 멈춤 (`observability/1-metrics/3-prometheus-config.yaml`, `4-prometheus.yaml`) |
+| 확인 | 고친 내용을 `stash`로 치우고 `pull`한 뒤 비교해 보니 주석 한 줄 차이 |
+| 해결 | `stash`를 버림 |
+
+```bash
+cd ~/k8s-team3
+git stash
+git pull
+git stash show -p     # 버리기 전에 내 수정 내용 확인
+git diff stash@{0} -- observability/1-metrics/     # 받은 것과 비교
+git stash drop        # 필요 없는 수정일 때만
 ```
 
 ## 8. 걸린 시간
