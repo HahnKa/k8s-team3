@@ -57,6 +57,16 @@ nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까�
 
 원본: [docs/team3-network-flow-icons.drawio](docs/team3-network-flow-icons.drawio)
 
+### 인프라 · 제어 흐름도
+
+노드(기둥)와 namespace(띠) 위에 설치부터 사용자 요청까지의 흐름을 번호로 그린 그림입니다 (시영).
+⓪ Kubespray 설치(SSH) → ① kubectl → HAProxy → API 서버 → ② etcd 저장 → ③ Raft 복제 → ④ kubelet → API → ⑤ Pod 실행 → ⑥ 사용자 → VIP .230 → nginx → api1 → api2 → api3.
+Pod 위치는 12/30 15시 실측 기준이라 다시 배포하면 달라질 수 있습니다.
+
+![3팀 인프라 · 제어 흐름도](docs/team3-infra-control-flow.png)
+
+원본: [docs/team3-infra-control-flow.drawio](docs/team3-infra-control-flow.drawio)
+
 ### 모니터링 구조도
 
 메트릭은 Prometheus가 가져오고, 로그는 Alloy가, 트레이스는 테스트 앱이 보냅니다. Grafana 한 화면에서 모두 확인합니다.
