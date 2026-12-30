@@ -6,8 +6,26 @@
 |---|---|---|
 | [infra/](infra/team3-vm-setup.md) | IP 배치, VM 사양, 만드는 순서, 배포 명령 | 시영 |
 | [kubespray/](kubespray/) | 인벤토리, 설정 값, HAProxy 설정 | 예찬 |
-| [observability/](observability/) | values 파일, 설치 명령 | 준영 |
+| [observability/](observability/) | 관제 도구·테스트 앱·Headlamp의 YAML, 설치·삭제 스크립트, 대시보드 | 준영 |
 | [docs/](docs/) | 설계도, 오류 해결 기록 | 함께 |
+
+## 처음 준비 (lb에서 한 번)
+
+이 저장소에는 팀 설정만 있고, Kubespray 본체는 공식 저장소에서 따로 받습니다. 먼저 lb의 SSH 키와 HAProxy를 준비한 뒤([워크북 3-1, 3-2](kubespray/workbook.md#3-lb-준비)) 아래를 실행합니다(3-3).
+
+```bash
+sudo apt -y install git python3-venv
+cd ~
+git clone https://github.com/HahnKa/k8s-team3.git
+git clone --depth 1 --branch v2.32.0 https://github.com/kubernetes-sigs/kubespray.git
+python3 -m venv ~/kubespray-venv
+source ~/kubespray-venv/bin/activate
+cd ~/kubespray
+pip install -r requirements.txt
+
+cp -r inventory/sample inventory/team3-5w
+cp -r ~/k8s-team3/kubespray/team3-5w/. inventory/team3-5w/   # 우리 설정 3개
+```
 
 ## 배포와 회수
 
