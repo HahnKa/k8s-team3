@@ -25,7 +25,7 @@
 
 ## 리허설 (api.team3 이름 방식)
 
-일정: 12/29 저녁에 하기로 이야기했습니다. 문제가 나오면 30일에 고칩니다.
+12/29에 한 리허설 순서입니다. 발표 당일에는 이 절이 아니라 아래 "발표 당일"을 따릅니다.
 
 0. 지금 클러스터(준영 설치 포함)를 남기려면, 9대를 끄고 `완성본` 스냅샷을 먼저 찍습니다.
 1. 9대를 `before-deploy` 스냅샷으로 되돌리고 켭니다.
@@ -92,29 +92,34 @@ ansible-playbook -i inventory/team3-5w/inventory.ini -b cluster.yml --flush-cach
 
 | 시각 | 내용 | 담당 |
 |---|---|---|
-| 15:00 | 설치 명령 실행 | 예찬 |
+| 15:00 | `cluster-deploy.sh` 실행 | 예찬 |
 | 15:02 | 인프라 구성 설명 | 시영 |
 | 15:12 | Raft 알고리즘 설명 | 수호 |
 | 15:25 | 설치 결과 확인, 서비스 배포 | 예찬 |
 | 15:33 | Observability | 준영 |
 | 15:45 | 질문 | |
 
-- 15:00: tmux(`tmux new -s deploy`)에서 venv를 켜고 위 `cluster.yml` 명령을 실행합니다.
-- 15:25: `failed=0`, `unreachable=0`을 보고 nginx를 띄웁니다.
+발표 전에 9대를 `발표최종-1230` 스냅샷으로 되돌리고 켭니다. 이 스냅샷은 `prepare.sh`까지 끝난 상태입니다.
+
+- 15:00: lb에서 tmux를 열고 배포를 시작합니다. 12/30 시험 배포는 14분 22초 걸렸습니다.
 
 ```bash
-K="inventory/team3-5w/artifacts/kubectl --kubeconfig inventory/team3-5w/artifacts/admin.conf"
-$K get nodes -o wide
-$K get pods -A
-$K create deployment web --image=nginx --replicas=3
-$K expose deployment web --port=80 --type=LoadBalancer
-$K get pods,svc -o wide
+tmux new -s deploy
+```
+
+```bash
+~/k8s-team3/cluster-deploy.sh
+```
+
+- 15:25: "배포 끝"과 8대 `failed=0`, `unreachable=0`을 확인합니다. 테스트 앱은 스크립트가 함께 배포하므로 따로 띄우지 않고 `http://192.168.0.230`으로 접속합니다.
+
+```bash
+kubectl get nodes -o wide
+kubectl get pods,svc -A -o wide
 curl http://192.168.0.230
 ```
 
-Observability 설치 전에 `$K delete svc web && $K delete deployment web`로 .230을 비우고 `~/k8s-team3/observability/deploy.sh`를 실행합니다.
-
 ## 실패했을 때
 
-- 다운로드나 SSH의 일시 오류: `install.log`에서 `fatal`을 찾아 고치고 같은 명령을 다시 실행합니다.
+- 다운로드나 SSH의 일시 오류: `install.log`에서 `fatal`을 찾아 고치고 `cluster-deploy.sh --again`으로 이어서 합니다.
 - 설정을 바꿨거나 control plane 초기화 중 실패: `reset.yml`을 실행(확인 질문에 `yes`)한 뒤 다시 설치합니다.
