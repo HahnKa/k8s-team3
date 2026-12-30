@@ -120,13 +120,13 @@ kubectl-ai --quiet "monitoring 파드 상태 알려줘"   # 한 번만 묻기
 
 - kubectl-ai는 Claude를 키로 직접 연결할 수 없습니다(맨 위 설명). Ollama 같은 로컬 모델은 lb 메모리가 2GB라서 올리지 않았습니다.
 - `gemini-3.5-flash-lite`의 무료 한도는 12/29 AI Studio 화면에서 하루 500회로 보였습니다. 그날 화면 기준이고 바뀔 수 있습니다.
-- Headlamp의 AI Assistant는 Claude를 씁니다([Headlamp 워크북 12절](headlamp-workbook.md)). 서로 다른 키라서 한도를 나눠 쓰지 않습니다.
+- Headlamp의 AI Assistant는 Claude를 씁니다([Headlamp 워크북 12절](3-headlamp.md)). 서로 다른 키라서 한도를 나눠 쓰지 않습니다.
 
 ### 12/30 상태
 
 - 12/30 15시 실측에서 lb에 kubectl-ai 0.0.31과 설정(`gemini-3.5-flash-lite`)이 그대로 있었습니다.
 - kubectl-ai는 lb의 kubeconfig로 클러스터에 접속합니다. 12/30 16시쯤 클러스터를 회수했으므로, 다시 배포해 lb의 kubectl이 될 때 kubectl-ai도 다시 됩니다. 재배포 뒤에 직접 돌려 보지는 않았습니다.
-- lb가 전체 구성에서 어디에 있는지는 [인프라 · 제어 흐름도](team3-infra-control-flow.png)에 있습니다.
+- lb가 전체 구성에서 어디에 있는지는 [인프라 · 제어 흐름도](../diagrams/team3-infra-control-flow.png)에 있습니다.
 
 ## 6. 지우기
 

@@ -35,9 +35,9 @@
 - 로그 흐름 : 파드 로그, etcd 로그(journald) → Alloy가 읽어서 보냄 → Loki → Grafana
 - 트레이스 흐름 : Flask 앱(OpenTelemetry) → Tempo(4318) → Grafana
 
-![모니터링 구조도. Prometheus가 메트릭을 가져오고, Alloy와 테스트 앱이 로그와 트레이스를 보내고, Grafana가 세 곳을 조회](monitoring-architecture.png)
+![모니터링 구조도. Prometheus가 메트릭을 가져오고, Alloy와 테스트 앱이 로그와 트레이스를 보내고, Grafana가 세 곳을 조회](../diagrams/monitoring-architecture.png)
 
-그림 1-1. 모니터링 구조도 (draw.io 원본은 [monitoring-architecture.drawio](monitoring-architecture.drawio))
+그림 1-1. 모니터링 구조도 (draw.io 원본은 [monitoring-architecture.drawio](../diagrams/monitoring-architecture.drawio))
 
 <- 메트릭은 Prometheus가 가져오는 pull 방식, 로그와 트레이스는 보내 주는 push 방식\
 <- 점선 화살표는 생성 관계. Deployment → ReplicaSet → 파드 순서로 만들고, DaemonSet은 파드를 직접 만듦. 숫자 8은 노드 8대에 1개씩 뜬다는 뜻\
@@ -840,11 +840,11 @@ persistentvolumeclaim/prometheus-data   Bound    pvc-6ef6bdc5-aa39-429b-80a9-174
 
 <- 성공 기준 : 16개가 모두 UP. 6장 3)에서 cAdvisor 8개를 추가하면 24개
 
-![Prometheus Target health 화면. apiserver, kube-etcd, kube-state-metrics, lb가 모두 UP](images/fig-3-1.png)
+![Prometheus Target health 화면. apiserver, kube-etcd, kube-state-metrics, lb가 모두 UP](../images/observability/fig-3-1.png)
 
 그림 3-1. Prometheus 수집 대상 (apiserver, etcd, kube-state-metrics, lb)
 
-![Prometheus Target health 화면. node-exporter 8개가 모두 UP](images/fig-3-2.png)
+![Prometheus Target health 화면. node-exporter 8개가 모두 UP](../images/observability/fig-3-2.png)
 
 그림 3-2. Prometheus 수집 대상 (node-exporter 8대)
 
@@ -1021,7 +1021,7 @@ sum(kube_node_status_condition{condition="Ready",status="true"})
 <- 성공 기준 : 결과가 8 (Ready인 노드 수)\
 <- 비밀번호는 팀 안에서만 공유하고 문서에는 적지 않음
 
-![Grafana Explore에서 Ready 노드 수가 8로 나온 화면](images/fig-3-3.png)
+![Grafana Explore에서 Ready 노드 수가 8로 나온 화면](../images/observability/fig-3-3.png)
 
 그림 3-3. Grafana에서 조회한 Ready 노드 수
 
@@ -1430,11 +1430,11 @@ persistentvolumeclaim/loki-data   Bound    pvc-ec98dc72-28c7-4250-94f4-447813f47
 <- 성공 기준 : 두 조회문 모두 로그가 나옴\
 <- etcd 로그만 안 나오면 7장 (3) 참고
 
-![Grafana에서 monitoring 네임스페이스의 로그를 조회한 화면](images/fig-4-1.png)
+![Grafana에서 monitoring 네임스페이스의 로그를 조회한 화면](../images/observability/fig-4-1.png)
 
 그림 4-1. monitoring 네임스페이스의 파드 로그
 
-![Grafana에서 etcd 로그를 조회한 화면](images/fig-4-2.png)
+![Grafana에서 etcd 로그를 조회한 화면](../images/observability/fig-4-2.png)
 
 그림 4-2. 마스터의 etcd 로그
 
@@ -2099,11 +2099,11 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 {resource.service.name="api1" && duration > 1s}
 ```
 
-![Tempo에서 1초 넘게 걸린 요청을 조회한 화면](images/fig-5-1.png)
+![Tempo에서 1초 넘게 걸린 요청을 조회한 화면](../images/observability/fig-5-1.png)
 
 그림 5-1. 1초 넘게 걸린 요청 목록
 
-![api1, api2, api3의 구간별 시간을 보여 주는 트레이스 화면](images/fig-5-2.png)
+![api1, api2, api3의 구간별 시간을 보여 주는 트레이스 화면](../images/observability/fig-5-2.png)
 
 그림 5-2. `/chain` 요청의 구간별 시간
 
@@ -2157,7 +2157,7 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 | 로그 | 앱 로그와 etcd 경고 | `{namespace="app", app=~"api.*"}`, `{app="etcd"}` |
 | 트레이스 | 최근 `/chain` 요청 | `{resource.service.name="api1" && name="GET /chain"} with (most_recent=true)` |
 
-![클러스터 상태 대시보드. 노드 응답 8/8, Ready 8/8, API 서버 3/3, etcd 3/3](images/fig-6-1.png)
+![클러스터 상태 대시보드. 노드 응답 8/8, Ready 8/8, API 서버 3/3, etcd 3/3](../images/observability/fig-6-1.png)
 
 그림 6-1. 클러스터 상태 화면 (12월 30일 14시 24분. master3을 껐다 켠 뒤라 리더가 master3에서 master1로 바뀐 기록이 보임)
 
@@ -2193,7 +2193,7 @@ nginx   LoadBalancer   10.233.42.219   192.168.0.230   80:30080/TCP   96m
 | 앱 파드 네트워크 | 요청이 어느 파드로 몰리는지 확인 |
 | 파드 재시작 | 비정상적으로 늘어나는 파드를 찾음 |
 
-![노드별, 네임스페이스별 자원 사용량 대시보드](images/fig-6-2.png)
+![노드별, 네임스페이스별 자원 사용량 대시보드](../images/observability/fig-6-2.png)
 
 그림 6-2. 자원 사용량 화면
 
@@ -2252,11 +2252,11 @@ etcd_server_leader_changes_seen_total
 | master3 | 약 0.004초 | 약 0.05초 |
 | master2 | 0.01\~0.04초 | 약 0.11초 |
 
-![22시 28분에 etcd 디스크 쓰기 시간이 증가한 그래프](images/fig-7-1.png)
+![22시 28분에 etcd 디스크 쓰기 시간이 증가한 그래프](../images/observability/fig-7-1.png)
 
 그림 7-1. etcd 디스크 쓰기 시간 (p99)
 
-![etcd 리더 변경 횟수가 일정한 그래프](images/fig-7-2.png)
+![etcd 리더 변경 횟수가 일정한 그래프](../images/observability/fig-7-2.png)
 
 그림 7-2. etcd 리더 변경 횟수
 
@@ -2295,7 +2295,7 @@ etcd_server_leader_changes_seen_total
 - 원인 : 패널의 색상 방식이 임계값 기준이라 값 대신 구간 이름을 표시함
 - 해결 : 색상 방식을 바꾸고 `dashboard.json`을 다시 불러옴. 이후 리더 구간을 위쪽 패널과 같은 초록으로 변경
 
-![etcd 리더 패널이 깨져 보이는 대시보드](images/fig-7-3.png)
+![etcd 리더 패널이 깨져 보이는 대시보드](../images/observability/fig-7-3.png)
 
 그림 7-3. etcd 리더 패널을 고치기 전 화면
 
@@ -2307,7 +2307,7 @@ etcd_server_leader_changes_seen_total
 - 해결 : 상태만 바로 답하는 `/metrics/slis`로 주소를 바꾸고, `4-prometheus.yaml`의 조회 권한에 이 주소를 추가함
 - 결과 : 시험 환경에서 수집 성공률이 70%에서 100%로 바뀜. 같은 날 오후 master3을 껐을 때는 2 / 3에서 바뀌지 않음
 
-![Prometheus Target health 화면. master1의 API 서버는 시간 초과, master3은 정상](images/fig-7-4.png)
+![Prometheus Target health 화면. master1의 API 서버는 시간 초과, master3은 정상](../images/observability/fig-7-4.png)
 
 그림 7-4. 고치기 전 API 서버 수집 상태 (꺼진 것은 master2)
 
@@ -2524,11 +2524,11 @@ kubectl delete namespace monitoring logging tracing app headlamp --ignore-not-fo
 
 <- 1회에서 Ready는 응답보다 약 42초 늦게 바뀜. 쿠버네티스가 노드의 답을 40초 기다리는 것과 맞음
 
-![master3을 끈 직후 대시보드. 응답은 7/8, Ready는 아직 8/8](images/fig-9-1.png)
+![master3을 끈 직후 대시보드. 응답은 7/8, Ready는 아직 8/8](../images/observability/fig-9-1.png)
 
 그림 9-1. 2회, 14시 18분 01초. 응답만 7 / 8로 바뀌고 Ready는 아직 8 / 8
 
-![약 17초 뒤 대시보드. 응답과 Ready 모두 7/8, 리더는 master1](images/fig-9-2.png)
+![약 17초 뒤 대시보드. 응답과 Ready 모두 7/8, 리더는 master1](../images/observability/fig-9-2.png)
 
 그림 9-2. 2회, 14시 18분 18초. Ready도 7 / 8로 바뀌고 리더는 master1
 

@@ -1,13 +1,13 @@
 # 쿠버 3팀 VM 9대 구축 명령 기록 (2026-12-28)
 
-순서대로 실제로 실행한 명령과 결과를 적었습니다. 계획 문서는 [../team3-vm-setup.md](../team3-vm-setup.md)입니다.
+순서대로 실제로 실행한 명령과 결과를 적었습니다. 계획 문서는 [team3-vm-setup.md](../../infra/team3-vm-setup.md)입니다.
 비밀번호는 모두 `(보안상 생략)`으로 표기했습니다.
 
 - 작업 위치: 개인 PC(DESKTOP-TUJF79T)에서 SSH로 프로젝트 PC에 접속해 VBoxManage 실행
 - PC1 = hi@192.168.0.164 (DESKTOP-RLKQJBD), PC2 = hi@192.168.0.165 (DESKTOP-UA17BGK)
 - 두 PC 모두 Windows 10, RAM 32GB, VirtualBox 7.2.22
-- 실행한 스크립트 원본: [scripts/](scripts/) 폴더
-- 결과 원문: [outputs/](outputs/) 폴더 (화면 캡처 그림은 올리지 않음. 같은 번호의 txt가 그 내용)
+- 실행한 스크립트 원본: [scripts/](../../infra/vm-build-2026-12-28/scripts/) 폴더
+- 결과 원문: [outputs/](../../infra/vm-build-2026-12-28/outputs/) 폴더 (화면 캡처 그림은 올리지 않음. 같은 번호의 txt가 그 내용)
 - 스크립트와 출력에 있던 SSH 공개 키는 `(개인 PC 공개 키, 생략)`으로 바꿨습니다.
 
 ## 최종 구성
@@ -120,7 +120,7 @@ VBoxManage unattended install master1 `
   --start-vm=headless
 ```
 
-user-data의 핵심(전체는 [outputs/05_autoinstall_user-data_master1.txt](outputs/05_autoinstall_user-data_master1.txt)).
+user-data의 핵심(전체는 [outputs/05_autoinstall_user-data_master1.txt](../../infra/vm-build-2026-12-28/outputs/05_autoinstall_user-data_master1.txt)).
 
 ```yaml
 autoinstall:
@@ -288,13 +288,13 @@ del C:\Users\hi\vmpw.txt     # 두 PC에서 비밀번호 파일 삭제
 
 ## 13. 이 VM 위에 올라간 것 (설계도)
 
-![3팀 인프라 · 제어 흐름도](../../docs/team3-infra-control-flow.png)
+![3팀 인프라 · 제어 흐름도](../diagrams/team3-infra-control-flow.png)
 
-원본: [docs/team3-infra-control-flow.drawio](../../docs/team3-infra-control-flow.drawio)
+원본: [docs/diagrams/team3-infra-control-flow.drawio](../diagrams/team3-infra-control-flow.drawio)
 
 - lb(PC2)는 클러스터 노드가 아닙니다(kubelet, containerd 없음, 인벤토리에도 없음). HAProxy, Kubespray, kubectl, kubectl-ai가 있습니다.
 - master 3대 중 2대(master1, master3)가 PC1에 있습니다. PC1이 꺼지면 etcd 과반(2대)이 깨집니다. PC2가 꺼지면 lb가 같이 꺼져 lb를 거치는 API 접속이 끊깁니다.
-- HAProxy 설치와 설정, MetalLB 설정은 Kubespray 담당(예찬)이 했습니다. 명령과 설정은 [Kubespray 워크북](../../kubespray/workbook.md)에 있고 여기서는 다시 적지 않습니다.
+- HAProxy 설치와 설정, MetalLB 설정은 Kubespray 담당(예찬)이 했습니다. 명령과 설정은 [Kubespray 워크북](1-kubespray.md)에 있고 여기서는 다시 적지 않습니다.
 
 ## 14. 클러스터 실측 값 (12/30 14:58 ~ 15:10)
 
@@ -336,7 +336,7 @@ del C:\Users\hi\vmpw.txt     # 두 PC에서 비밀번호 파일 삭제
 
 ## 15. 계획 문서와 달라진 점
 
-계획 문서 [../team3-vm-setup.md](../team3-vm-setup.md)와 실제 구축이 다른 곳입니다.
+계획 문서 [team3-vm-setup.md](../../infra/team3-vm-setup.md)와 실제 구축이 다른 곳입니다.
 
 | 항목 | 계획 문서 | 실제 |
 |---|---|---|
@@ -354,6 +354,6 @@ del C:\Users\hi\vmpw.txt     # 두 PC에서 비밀번호 파일 삭제
 
 ## 관련 문서
 
-- [팀 워크북 모음](../../docs/workbooks.md)
-- [Kubespray 배포와 회수](../../kubespray/workbook.md) (HAProxy, MetalLB 설정 포함)
-- [Headlamp 워크북](../../docs/headlamp-workbook.md), [kubectl-ai 워크북](../../docs/kubectl-ai-workbook.md)
+- [팀 워크북 모음](../workbooks.md)
+- [Kubespray 배포와 회수](1-kubespray.md) (HAProxy, MetalLB 설정 포함)
+- [Headlamp 워크북](3-headlamp.md), [kubectl-ai 워크북](4-kubectl-ai.md)
