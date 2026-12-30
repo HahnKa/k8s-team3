@@ -2,13 +2,13 @@
 
 담당: 준영
 
-- [워크북](workbook.md): 단계별 명령, 결과, 캡처, 트러블슈팅, 시연 가이드
-- [모니터링 구조도](monitoring-architecture.png): draw.io 원본은 [monitoring-architecture.drawio](monitoring-architecture.drawio)
+- [워크북](../docs/workbooks/2-observability.md): 단계별 명령, 결과, 캡처, 트러블슈팅, 시연 가이드
+- [모니터링 구조도](../docs/diagrams/monitoring-architecture.png): draw.io 원본은 [monitoring-architecture.drawio](../docs/diagrams/monitoring-architecture.drawio)
 - 한 번에 설치하기: `./deploy.sh`, 모두 지우기: `./delete.sh`
 - 테스트 앱이 외부 IP 192.168.0.230을 씁니다. 다른 LoadBalancer 서비스를 만들면 IP가 부족합니다.
 
 12/22 수업에서 `k8s-prometheus`를 설치한 방식과 같습니다. Helm은 쓰지 않습니다.
-Headlamp는 시영님의 [Helm 설치](../docs/headlamp-workbook.md)와 같은 구성을 YAML로 옮긴 것입니다. lb에 helm이 없어서입니다.
+Headlamp는 시영님의 [Helm 설치](../docs/workbooks/3-headlamp.md)와 같은 구성을 YAML로 옮긴 것입니다. lb에 helm이 없어서입니다.
 폴더 번호가 설치 순서이고, 워크북의 장 순서로도 쓸 수 있습니다.
 
 | 폴더 | 네임스페이스 | 들어 있는 것 | 왜 필요한가 |

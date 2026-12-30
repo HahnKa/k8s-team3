@@ -10,7 +10,7 @@
 | namespace | `headlamp` |
 | 접속 | `http://<노드 IP>:30005` (예: http://192.168.0.236:30005) |
 | 로그인 계정 | ServiceAccount `headlamp-admin` (cluster-admin) |
-| 설정 파일 | [headlamp/values.yaml](headlamp/values.yaml), [headlamp/headlamp-admin.yaml](headlamp/headlamp-admin.yaml), [headlamp/install.sh](headlamp/install.sh) |
+| 설정 파일 | [headlamp/values.yaml](../headlamp/values.yaml), [headlamp/headlamp-admin.yaml](../headlamp/headlamp-admin.yaml), [headlamp/install.sh](../headlamp/install.sh) |
 | AI 플러그인 | AI Assistant 0.5.0-alpha (12/29 저녁에 넣음, 9절). 처음 설치 때는 넣지 않았음 |
 | 보기 전용 계정 | ServiceAccount `headlamp-monitor` (10절) |
 
@@ -65,7 +65,7 @@ sudo helm install headlamp headlamp/headlamp --version 0.47.0 \
   --wait --timeout 5m
 ```
 
-`--set` 두 개는 [headlamp/values.yaml](headlamp/values.yaml)과 같은 내용입니다.
+`--set` 두 개는 [headlamp/values.yaml](../headlamp/values.yaml)과 같은 내용입니다.
 
 ```yaml
 service:
@@ -83,7 +83,7 @@ sudo kubectl --kubeconfig /etc/kubernetes/admin.conf create clusterrolebinding h
   --clusterrole=cluster-admin --serviceaccount=headlamp:headlamp-admin
 ```
 
-같은 내용을 YAML로 적은 것이 [headlamp/headlamp-admin.yaml](headlamp/headlamp-admin.yaml)입니다.
+같은 내용을 YAML로 적은 것이 [headlamp/headlamp-admin.yaml](../headlamp/headlamp-admin.yaml)입니다.
 
 > 이 계정은 cluster-admin 권한입니다. 주소와 토큰을 아는 사람은 클러스터를 전부 바꿀 수 있으니 토큰을 채팅이나 문서에 적지 않습니다.
 
@@ -129,7 +129,7 @@ kubectl -n headlamp create token headlamp-admin --duration=24h
 sudo KUBECONFIG=/etc/kubernetes/admin.conf HOME=/home/kevin bash install.sh
 ```
 
-[install.sh](headlamp/install.sh)는 `helm upgrade --install`(values.yaml 사용)과 `kubectl apply -f headlamp-admin.yaml`을 차례로 실행합니다. 이 스크립트는 12/29 설치에 쓴 명령을 묶어 둔 것이고, 스크립트 자체를 실행해 보지는 않았습니다.
+[install.sh](../headlamp/install.sh)는 `helm upgrade --install`(values.yaml 사용)과 `kubectl apply -f headlamp-admin.yaml`을 차례로 실행합니다. 이 스크립트는 12/29 설치에 쓴 명령을 묶어 둔 것이고, 스크립트 자체를 실행해 보지는 않았습니다.
 
 ## 7. 지우기
 
@@ -273,13 +273,13 @@ Headlamp 로그인 화면에 이 토큰을 넣으면 보기 전용으로 들어�
 
 - 브라우저가 Anthropic으로 직접 요청을 보내는 것은 플러그인 README와 9-3의 사용 기록으로만 알고 있고, 서버에서는 확인할 수 없습니다.
 - 12/30 16시쯤 클러스터를 회수했습니다. 다시 배포하면 Pod가 놓이는 노드는 달라질 수 있고, 설치는 `cluster-deploy.sh`가 다시 합니다. 브라우저에 저장한 AI 키는 클러스터와 상관없이 브라우저에 남습니다.
-- 전체 구성에서의 위치는 [인프라 · 제어 흐름도](team3-infra-control-flow.png)와 [VM 구축 기록 14절](../infra/vm-build-2026-12-28/README.md)에 있습니다.
+- 전체 구성에서의 위치는 [인프라 · 제어 흐름도](../diagrams/team3-infra-control-flow.png)와 [VM 구축 기록 14절](0-vm-build.md)에 있습니다.
 
 ## 12. AI를 Claude로 정한 이유
 
 - Headlamp AI Assistant는 Anthropic을 제공자로 바로 고를 수 있습니다(9-3).
 - Gemini 무료 키는 12/29 AI Studio 화면에서 본 한도가 상위 모델 0회, Flash급 하루 20회라서 시연과 연습에 모자랐습니다. 이 한도는 그날 화면 기준이고 바뀔 수 있습니다.
-- lb의 kubectl-ai는 Gemini를 씁니다([kubectl-ai 워크북](kubectl-ai-workbook.md)). 두 도구가 서로 다른 키를 써서 한도를 나눠 쓰지 않습니다.
+- lb의 kubectl-ai는 Gemini를 씁니다([kubectl-ai 워크북](4-kubectl-ai.md)). 두 도구가 서로 다른 키를 써서 한도를 나눠 쓰지 않습니다.
 - `claude-sonnet-5-5`는 플러그인 알파판에서 400 오류가 나서 `claude-sonnet-4-6`을 씁니다(9-3).
 
 ## 출처

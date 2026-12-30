@@ -50,7 +50,7 @@
 
 ## 2. 시작하기 전에
 
-VM 9대에 Ubuntu가 설치된 상태에서 시작합니다. VM을 만들고 설정한 명령은 [VM 구축 기록](../infra/vm-build-2026-12-28/README.md)에 있습니다.
+VM 9대에 Ubuntu가 설치된 상태에서 시작합니다. VM을 만들고 설정한 명령은 [VM 구축 기록](0-vm-build.md)에 있습니다.
 
 - IP는 1장 표와 같고, lb는 192.168.0.232입니다.
 - 모든 VM에 kevin 계정이 있고, 비밀번호 없이 sudo가 됩니다.
@@ -368,7 +368,7 @@ ok
 | `http://192.168.0.236:30003` | Prometheus |
 | `http://192.168.0.236:30005` | Headlamp. 토큰은 `[lb]`에서 `kubectl -n headlamp create token headlamp-admin --duration=24h` |
 
-토큰은 문서나 채팅에 붙여 넣지 않습니다. 화면에서 볼 내용은 [observability/workbook.md](../observability/workbook.md)에 있습니다.
+토큰은 문서나 채팅에 붙여 넣지 않습니다. 화면에서 볼 내용은 [docs/workbooks/2-observability.md](2-observability.md)에 있습니다.
 
 ### 6-5. 서비스를 직접 배포해 보기 (선택)
 
