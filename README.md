@@ -26,6 +26,7 @@ lb의 tmux 안에서 실행합니다. 자세한 설명은 [배포 순서](kubesp
 ## 기록
 
 - [워크북 모음](docs/workbooks.md)
+  - [VM 구축 기록](infra/vm-build-2026-12-28/README.md) (시영)
   - [Kubespray 배포와 회수](kubespray/workbook.md) (예찬)
   - [관제(Observability)](observability/workbook.md) (준영)
   - [Headlamp](docs/headlamp-workbook.md) (시영)
