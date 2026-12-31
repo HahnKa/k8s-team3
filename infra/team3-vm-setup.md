@@ -51,11 +51,12 @@
 | master2 | .234 | 2 | 4GB | 40GB |
 | worker3 | .238 | 2 | 6GB | 50GB |
 | worker4 | .231 | 2 | 6GB | 50GB |
-| harbor (기존) | .239 | 4 | 8GB | 64GB |
-| **합계 (Harbor 포함)** | | 12 | **26GB** | 254GB |
+| harbor (기존) | .239 | 4 | 8GB | 100GB |
+| **합계 (Harbor 포함)** | | 12 | **26GB** | 290GB |
 
 - Harbor 사양은 12/28에 VM 안에서 확인한 값입니다(사용 중 RAM 3.7GB, swap 1.8GB). RAM은 줄이지 마세요.
-- 두 PC 모두 RAM 32GB라서 worker는 6GB입니다. PC마다 Windows 몫으로 6GB 정도 남습니다.
+- Harbor 디스크는 12/31에 다시 확인해 64GB에서 100GB로 고쳤습니다. VirtualBox 디스크 전체가 100GB이고, 64GB는 그 안의 루트(/) 크기였습니다(나머지는 swap 7.5GB, /DATA 11.2GB, /BACKUP 16.2GB).
+- 두 PC 모두 RAM 32GB라서 worker는 6GB입니다. PC마다 Windows 몫으로 6GB 정도 남습니다. 실제로 VM을 모두 켠 상태에서 Windows가 보여 주는 남은 메모리는 PC마다 1.1GB 안팎이었습니다(12/31 측정).
 
 ## 4. 템플릿 VM 만들기 (1번만)
 
