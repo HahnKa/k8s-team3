@@ -84,4 +84,6 @@ nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까�
 
 원본: [docs/diagrams/team3-network-flow-icons.drawio](docs/diagrams/team3-network-flow-icons.drawio)
 
+세 그림을 탭으로 묶은 제출용 파일: [docs/diagrams/3팀_설계도.drawio](docs/diagrams/3팀_설계도.drawio)
+
 초기 전체 설계도와 네트워크 흐름도(상자 그림)는 [설계도 모음](docs/diagrams/README.md)에 있습니다.
