@@ -76,4 +76,12 @@ Prometheus가 메트릭을 가져오고, Alloy가 로그를, 테스트 앱이 �
 
 원본: [docs/diagrams/monitoring-architecture.drawio](docs/diagrams/monitoring-architecture.drawio)
 
-초기 전체 설계도와 네트워크 흐름도는 [설계도 모음](docs/diagrams/README.md)에 있습니다.
+### 네트워크 흐름도
+
+nginx 파드가 api1 서비스를 이름으로 불러 api1 파드에 닿기까지의 길을 노드와 네임스페이스 위에 그렸습니다 (예찬). Pod 위치는 12/30 확인 기준입니다.
+
+![3팀 서비스 네트워크 흐름도](docs/diagrams/team3-network-flow-icons.png)
+
+원본: [docs/diagrams/team3-network-flow-icons.drawio](docs/diagrams/team3-network-flow-icons.drawio)
+
+초기 전체 설계도와 네트워크 흐름도(상자 그림)는 [설계도 모음](docs/diagrams/README.md)에 있습니다.
