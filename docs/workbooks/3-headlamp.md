@@ -2,7 +2,7 @@
 
 클러스터를 웹 화면으로 보는 대시보드 Headlamp를 설치한 기록입니다. 실제로 친 명령을 순서대로 적었습니다. 시각은 한국 시간입니다.
 
-지금은 `cluster-deploy.sh`가 `observability/5-headlamp/`의 YAML로 Headlamp를 함께 설치합니다(9절, 10절). 1~8절은 12/29 낮에 Helm으로 처음 설치한 기록이고, Helm으로 따로 설치할 때만 [6. 다시 설치하기](#6-다시-설치하기)를 따라 합니다. 12/30 상태는 [11절](#11-1230-실측-상태)에 있습니다.
+지금은 `cluster-deploy.sh`가 `observability/5-headlamp/`의 YAML로 Headlamp를 함께 설치합니다(9절, 10절). 1~8절은 12/29 낮에 Helm으로 처음 설치한 기록이고, Headlamp만 따로 설치할 때는 [6. 다시 설치하기](#6-다시-설치하기)를 따라 합니다. 12/30 상태는 [11절](#11-1230-실측-상태)에 있습니다.
 
 | 항목 | 값 |
 |---|---|
@@ -10,7 +10,7 @@
 | namespace | `headlamp` |
 | 접속 | `http://<노드 IP>:30005` (예: http://192.168.0.236:30005) |
 | 로그인 계정 | ServiceAccount `headlamp-admin` (cluster-admin) |
-| 설정 파일 | [headlamp/values.yaml](../headlamp/values.yaml), [headlamp/headlamp-admin.yaml](../headlamp/headlamp-admin.yaml), [headlamp/install.sh](../headlamp/install.sh) |
+| 설정 파일 | [5-headlamp/headlamp.yaml](../../observability/5-headlamp/headlamp.yaml), [5-headlamp/headlamp-monitor.yaml](../../observability/5-headlamp/headlamp-monitor.yaml) |
 | AI 플러그인 | AI Assistant 0.5.0-alpha (12/29 저녁에 넣음, 9절). 처음 설치 때는 넣지 않았음 |
 | 보기 전용 계정 | ServiceAccount `headlamp-monitor` (10절) |
 
@@ -65,7 +65,7 @@ sudo helm install headlamp headlamp/headlamp --version 0.47.0 \
   --wait --timeout 5m
 ```
 
-`--set` 두 개는 [headlamp/values.yaml](../headlamp/values.yaml)과 같은 내용입니다.
+`--set` 두 개는 지금 [5-headlamp/headlamp.yaml](../../observability/5-headlamp/headlamp.yaml)의 Service에 적힌 값과 같고, Helm values로 적으면 아래와 같습니다.
 
 ```yaml
 service:
@@ -83,7 +83,7 @@ sudo kubectl --kubeconfig /etc/kubernetes/admin.conf create clusterrolebinding h
   --clusterrole=cluster-admin --serviceaccount=headlamp:headlamp-admin
 ```
 
-같은 내용을 YAML로 적은 것이 [headlamp/headlamp-admin.yaml](../headlamp/headlamp-admin.yaml)입니다.
+같은 내용은 [5-headlamp/headlamp.yaml](../../observability/5-headlamp/headlamp.yaml)의 `headlamp-admin` ServiceAccount와 ClusterRoleBinding에 들어 있습니다.
 
 > 이 계정은 cluster-admin 권한입니다. 주소와 토큰을 아는 사람은 클러스터를 전부 바꿀 수 있으니 토큰을 채팅이나 문서에 적지 않습니다.
 
@@ -119,19 +119,21 @@ kubectl -n headlamp create token headlamp-admin --duration=24h
 
 ## 6. 다시 설치하기
 
-> `observability/deploy.sh`가 Headlamp까지 같은 구성으로 설치합니다. 그 스크립트를 썼다면 이 절은 건너뜁니다. 아래는 Headlamp만 Helm으로 따로 설치할 때의 방법입니다.
+> `observability/deploy.sh`가 Headlamp까지 같은 구성으로 설치합니다. 그 스크립트를 썼다면 이 절은 건너뜁니다. 아래는 Headlamp만 따로 설치할 때의 방법입니다.
 
-클러스터를 다시 올린 뒤 `docs/headlamp/` 폴더의 파일 3개를 master1에 복사하고 실행합니다.
+클러스터를 다시 올린 뒤 lb의 팀 저장소 폴더에서 [observability/5-headlamp/](../../observability/5-headlamp/)의 YAML을 적용합니다.
 
-**서버: master1 (192.168.0.233)**
+**서버: lb (192.168.0.232)**
 
 ```bash
-sudo KUBECONFIG=/etc/kubernetes/admin.conf HOME=/home/kevin bash install.sh
+cd ~/k8s-team3
+kubectl apply -f observability/0-namespace.yaml
+kubectl apply -f observability/5-headlamp/
 ```
 
-[install.sh](../headlamp/install.sh)는 `helm upgrade --install`(values.yaml 사용)과 `kubectl apply -f headlamp-admin.yaml`을 차례로 실행합니다. 이 스크립트는 12/29 설치에 쓴 명령을 묶어 둔 것이고, 스크립트 자체를 실행해 보지는 않았습니다.
-
 ## 7. 지우기
+
+6절의 YAML로 설치했다면 `kubectl delete -f observability/5-headlamp/`로 지웁니다. 아래는 Helm으로 설치했을 때입니다.
 
 ```bash
 helm uninstall headlamp -n headlamp
