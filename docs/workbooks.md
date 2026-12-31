@@ -8,6 +8,7 @@
 | 2 | [관제(Observability)](workbooks/2-observability.md) | 준영 | 메트릭, 로그, 트레이스, 테스트 앱, 대시보드와 경보, 시연 |
 | 3 | [Headlamp](workbooks/3-headlamp.md) | 시영 | Helm 설치, 로그인 계정, AI Assistant 플러그인 |
 | 4 | [kubectl-ai](workbooks/4-kubectl-ai.md) | 시영 | lb에 설치, 설정, 쓰는 법 |
+| 5 | [Raft 알고리즘](workbooks/5-raft.md) | 수호 | etcd 과반 저장, 리더 선출, 리더 전환 시연 |
 
 `cluster-deploy.sh`로 배포하면 관제 도구, 테스트 앱, Headlamp(YAML 방식)까지 함께 설치됩니다. 3번은 Helm으로 설치할 때의 기록입니다.
 
