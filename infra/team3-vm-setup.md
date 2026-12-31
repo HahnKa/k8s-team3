@@ -1,6 +1,6 @@
 # 3팀 Kubernetes VM 구성
 
-2026-12-28 작성 · 발표: 12/31 15:00 (internal etcd)
+2026-12-28 작성 · internal etcd
 
 클러스터 1개: **control plane 3 + worker 5 + lb 1 = VM 9대**. Harbor는 기존 VM(192.168.0.239)을 그대로 쓰고 클러스터에 넣지 않습니다.
 
