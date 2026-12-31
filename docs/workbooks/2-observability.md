@@ -40,7 +40,7 @@
 그림 1-1. 모니터링 구조도 (draw.io 원본은 [monitoring-architecture.drawio](../diagrams/monitoring-architecture.drawio))
 
 <- 메트릭은 Prometheus가 가져오는 pull 방식, 로그와 트레이스는 보내 주는 push 방식\
-<- 점선 화살표는 생성 관계. Deployment → ReplicaSet → 파드 순서로 만들고, DaemonSet은 파드를 직접 만듦. 숫자 8은 노드 8대에 1개씩 뜬다는 뜻\
+<- 점선 화살표는 생성 관계. Deployment → ReplicaSet → 파드 순서로 만들고, DaemonSet은 노드 8대에 파드를 1개씩 직접 만듦\
 <- 그림에는 핵심만 넣음. cAdvisor, lb, Headlamp, 클러스터 안에서만 쓰는 서비스(Loki, Tempo, kube-state-metrics, api1~3), app의 Deployment와 ReplicaSet은 생략
 
 ### 2) 서버 구성
